@@ -2,6 +2,18 @@
 
 All notable changes to HexRush are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/) and the project uses Conventional Commits.
 
+## [Desktop 0.5.0] - 2026-12-29
+
+### Added
+- **Windows one-click installer `HexRush-Setup-0.5.0-win32-x64.exe`** (233.04 MB, 244,360,539 bytes): still one installer, one entry, bundled trimmed Java runtime and LAN backend, embedded NSIS firewall rules, desktop/start-menu shortcuts. No separate Java/browser/server setup required for players.
+- Ships the full **v11.1.0 game**: five ranked ring circuits plus sixth map **ENDLESS HIGHWAY 无尽公路**, a non-looping Desert-Bus-style one-way road with gentle curves/hills, two optional jumps and four starstream pads per period, forward-only HUD odometer, ×1.3 armor on this map only, and unchanged vehicle/phone handling.
+- Unified desktop hub updated: six-track badge and “五条环形赛道可刷星刷榜 + 第06图无尽公路” description; app/package/LAN beacon version **0.5.0**.
+- Release notes: [docs/release-v0.5.0-desktop-highway.md](docs/release-v0.5.0-desktop-highway.md).
+
+### Installer verification
+- Built with electron-builder 26.18.0 (`nsis`, x64), app version0.5.0, bundled runtime `snowrush-backend-0.1.0.jar` SHA-256 `0bbca79affb3187174e40f5c3dfacd5776e794b3861b1c4218c112794efb4641` (verified identical inside `win-unpacked/resources/runtime`), installer SHA-256 `a751b8cc8caf28b1c3ad1eba71916741257c29a2884499e37df2db1adb521f4a`. Artifact is unsigned (same as v0.4.0); Windows SmartScreen may show unknown publisher.
+- Desktop tests43/43; client88/88; backend60/60. Packaged exe smoke and continuous-drive evidence recorded in [docs/endless-highway.md](docs/endless-highway.md).
+
 ## [11.1.0] - 2026-12-29
 
 ### Changed — 方向修正：第06图改为非环形无尽公路

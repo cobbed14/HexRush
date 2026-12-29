@@ -26,7 +26,7 @@ const { startLanHost } = require('./lan-host.cjs');
 const { createLanDiscovery, createHostBeacon, fetchHostCa, LAN_DISCOVERY_PORT, ROOM_CODE_RE } = require('./lan-discovery.cjs');
 
 const APP_NAME = 'HexRush';
-const APP_VERSION = '0.4.0';
+const APP_VERSION = '0.5.0';
 const DEFAULT_QUALITY = 2;
 // 固定本地端口：localStorage / IndexedDB 按 origin（含端口）隔离，端口每次随机会导致登录态与选船丢失。
 const DEFAULT_PORT = 17861;

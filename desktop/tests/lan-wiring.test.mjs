@@ -81,7 +81,7 @@ test('v0.4.0 客户端适配：离线大厅保留局域网入口，联机大厅�
 
 test('v0.4.0 打包配置：NSIS 安装器内置运行时并放行局域网端口', () => {
   const pkg = JSON.parse(read(path.join(desktopDir, 'package.json')));
-  assert.equal(pkg.version, '0.4.0');
+  assert.equal(pkg.version, '0.5.0');
   assert.match(pkg.scripts.runtime, /build-runtime\.mjs/);
   assert.match(pkg.scripts['dist:win'], /electron-builder --win nsis/);
   const yml = read(path.join(desktopDir, 'electron-builder.yml'));
