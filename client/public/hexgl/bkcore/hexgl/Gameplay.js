@@ -64,6 +64,13 @@ bkcore.hexgl.Gameplay = function(opts)
 		self.raceData.tick(this.timer.time.elapsed);
 
 		self.hud != null && self.hud.updateTime(self.timer.getElapsedTime());
+		// v11.1 ENDLESS HIGHWAY: an open, one-way road has no sectors and no lap
+		// event. The timer simply runs until the driver stops or armor is gone.
+		if(typeof HEXRUSH_ACTIVE_TRACK !== 'undefined' && HEXRUSH_ACTIVE_TRACK && HEXRUSH_ACTIVE_TRACK.openRoad)
+		{
+			if(self.shipControls.destroyed == true) self.end(self.results.DESTROYED);
+			return;
+		}
 		var cp = self.checkPoint();
 
 		// v7 AURORA SECTOR CIRCUIT: real, visible checkpoints control the lap.
@@ -158,7 +165,7 @@ bkcore.hexgl.Gameplay.prototype.start = function(opts)
 	this.shipControls.active = false;
 
 	this.previousCheckPoint = this.track.checkpoints.start;
-	if(bkcore.hexgl.hexrushSectors)
+	if(bkcore.hexgl.hexrushSectors && !(typeof HEXRUSH_ACTIVE_TRACK !== 'undefined' && HEXRUSH_ACTIVE_TRACK && HEXRUSH_ACTIVE_TRACK.openRoad))
 		bkcore.hexgl.hexrushSectors.reset(this);
 
 	this.raceData = new bkcore.hexgl.RaceData(this.track.name, this.mode, this.shipControls);

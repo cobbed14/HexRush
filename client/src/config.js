@@ -12,7 +12,7 @@ export const CONFIG = {
       code: 'SPRINT',
       label: '单圈冲刺',
       en: 'ONE-LAP SPRINT',
-      desc: '一圈定胜负。新秀调校：1 号原版 AURORA VERTIGO 极光回旋为 32.1 km 初代深空天轨（两座分流岛 + 四段原版 MAGLEAP 飞坡）；3 号 NEON METROPOLIS 与 5 号 DUNE EMPIRE 为完全对称布局；2 号 CINDER CALDERA 与 4 号 VERDANT MAW 为随机生成的非对称赛道；6 号 ENDLESS HORIZON 无尽长空是一圈 131.4 km 的耐力天路，十二段超长弯道均以大半径回旋衔接，无直角急折，星流加速带与十二座飞跃遍布全线，专属护甲容量 +30%。',
+      desc: '一圈定胜负。新秀调校：1 号原版 AURORA VERTIGO 极光回旋为 32.1 km 初代深空天轨（两座分流岛 + 四段原版 MAGLEAP 飞坡）；3 号 NEON METROPOLIS 与 5 号 DUNE EMPIRE 为完全对称布局；2 号 CINDER CALDERA 与 4 号 VERDANT MAW 为随机生成的非对称赛道；6 号 ENDLESS HIGHWAY 无尽公路则是一条没有环道、没有终点、始终向前的朝霞长途，缓弯起伏、星流加速与可选飞跃循环出现，专属护甲容量 +30%。',
       laps: 1,
       difficulty: 0,
       tune: '新秀调校',
@@ -32,7 +32,7 @@ export const CONFIG = {
       code: 'GRAND PRIX',
       label: '极速大奖赛',
       en: 'GRAND PRIX · PRO TUNE',
-      desc: '三圈专业调校：极速更高、漂移转向更敏捷、护盾损伤更低。适合已经把六条赛道的标志玩法与坡顶线路记熟的车手——无尽长空三圈约 394 km，是耐力与专注力的终极考场。',
+      desc: '三圈专业调校：极速更高、漂移转向更敏捷、护盾损伤更低。适合已经把五条环形赛道的标志玩法与坡顶线路记熟的车手。选择 6 号无尽公路时不分圈数，三种入口都会进入同一条无终点公路。',
       laps: 3,
       difficulty: 1,
       tune: '专业调校',
@@ -100,7 +100,7 @@ export function getModeConfig(key) {
 // 1 号 = v7.6 备份原样导入的原始 AURORA VERTIGO（极光回旋，legacy 管线）；
 // 3 号 NEON METROPOLIS（grid 棋盘街区）与 5 号 DUNE EMPIRE（rose 六瓣花环）为与最初版本完全对称的布局；
 // 2 号 CINDER CALDERA 与 4 号 VERDANT MAW 为固定种子随机生成的非对称赛道（种子 20261226 仅 magma 沿用
-// 原版飞跃与分流岛障碍模式）。6 号 ENDLESS HORIZON 为 v11 耐力天路。
+// 原版飞跃与分流岛障碍模式）。6 号 ENDLESS HIGHWAY 为 v11.1 单向非环形无尽公路。
 // 所有赛制共享同一赛道选择：?track=aurora|magma|neon|cryo|solar|endless。
 export const TRACKS = Object.freeze([
     {
@@ -149,13 +149,13 @@ export const TRACKS = Object.freeze([
     mechanicDesc: '六个流沙陷坑（80×20 世界单位）位于急弯外侧的宽线上：驶入后每帧被拖慢 1.6 档/秒（最低保留 0.35 档），贴内线过弯可完全避开。',
   },
   {
-    id: 'endless', order: 6, name: 'ENDLESS HORIZON', nameZh: '无尽长空',
-    subtitle: '耐力天路 · 十二重无垠长弯',
-    tagline: '为耐力而生的无垠天路：单圈约 131.4 km、预计约 6 分 05 秒，十二段超长星轨由大半径回旋串联（最小转弯半径约 495，超过常规赛道四倍），没有直角急折，也没有随机陷坑。每段长直道都设有一座 MAGLEAP 飞跃，全线二十四条星流加速带持续续能；本图座驾护甲容量提升 30%，先学保留体力，再谈跑完三圈。',
+    id: 'endless', order: 6, name: 'ENDLESS HIGHWAY', nameZh: '无尽公路',
+    subtitle: '朝霞远征 · 永不停站的单向公路',
+    tagline: '像一趟没有终点的沙漠长途：没有环道、没有回程、没有终点线。只有一条始终向前延伸的朝霞公路，温柔地左右摆动、起伏，每隔一段就有一条星流加速带和一座可以冲上去的 MAGLEAP 飞坡；路会一直向前延伸，里程与时间不会重置。护甲容量提升 30%，给长途多留一点余量。',
     accent: '#5ce8ff', accent2: '#ffb86b', accent3: '#b39bff',
-    lapKm: 131.4, lapSec: 365.1, jumps: 12, arrows: 90, armorBonusPct: 30,
+    openRoad: true, lapKm: 0, lapSec: 0, jumps: 2, arrows: 22, armorBonusPct: 30,
     mechanicId: 'starstream_boost', mechanicKind: 'boostPads', mechanicZh: '星流加速', mechanicEn: 'STARSTREAM BOOST',
-    mechanicDesc: '耐力天路专属规则：24 条星流加速带（+0.9 档、1.2 秒，冷却 2 秒）；12 座 MAGLEAP 星轨飞跃；护甲容量 ×1.3（+30%）。转向、极速、漂移与手柄输入不变。',
+    mechanicDesc: '无尽公路专属规则：无环道、无终点、不刷星。默认按键驶向正前方；每个 11.2 km 循环有两座可选 MAGLEAP 飞坡和四条星流加速带（2 条助跑+2 条续航），护甲容量 ×1.3。转向、极速、漂移与手柄输入不变。',
   },
 ]);
 export const DEFAULT_TRACK_ID = 'aurora';

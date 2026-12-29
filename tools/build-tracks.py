@@ -258,26 +258,22 @@ TRACKS = [
         },
     },
     {
-        # v11 ENDLESS HORIZON: one deliberately enormous endurance circuit, baked on a
-        # 4096² map at the same world-units-per-pixel ratio as the other five packs.
-        # Twelve long, softly undulating starway legs are joined by wide U-turn decks
-        # (radius ≈ 495 world units; over 4× the minimum radius of the v8 circuits).
-        # Only the shield capacity is raised, via physics.armorMultiplier; steering,
+        # v11.1 ENDLESS HIGHWAY 无尽公路: a non-looping, one-way road in the spirit
+        # of Desert Bus. There is no ring, no return lane and no finish. A periodic
+        # open road is baked across a 16000-unit deep world; race-bridge rebases the
+        # forward coordinate by exactly one period at the horizon so the drive can
+        # continue forever while every metre is travelled along +Z.
+        # Only shield capacity is raised via physics.armorMultiplier; steering,
         # thrust, braking, drift, item and controller code remain shared and untouched.
-        "id": "endless", "order": 6, "name": "ENDLESS HORIZON", "nameZh": "无尽长空",
-        "subtitle": "耐力天路 · 十二重无垠长弯",
-        "tagline": "为耐力而生的无垠天路：单圈约 131.4 km、预计约 6 分 05 秒，十二段超长星轨由大半径回旋串联（最小转弯半径约 495，超过常规赛道四倍），没有直角急折，也没有随机陷坑。每段长直道都设有一座 MAGLEAP 飞跃，全线二十四条星流加速带持续续能；本图座驾护甲容量提升 30%，先学保留体力，再谈跑完三圈。",
-        "shape": "serpentine", "align": "straightest",
-        "shapeParams": {"m": 12, "half": 4170.0, "dz": 1000.0, "wave": 180.0, "cycles": 1.6, "npass": 900, "narc": 200},
-        "mapSize": 4096, "worldSize": 12000.0,
-        "lapRange": [320.0, 430.0],
-        "elevation": {"base": 0.0, "terms": [
-            {"k": 4, "amp": 0.45, "phase": 0.4, "sharp": 1.3},
-            {"k": 9, "amp": 0.28, "phase": -0.8, "sharp": 1.25},
-            {"k": 2, "amp": 0.35, "phase": 1.1, "sharp": 1.4},
-        ]},
+        "id": "endless", "order": 6, "name": "ENDLESS HIGHWAY", "nameZh": "无尽公路",
+        "subtitle": "朝霞远征 · 永不停站的单向公路",
+        "tagline": "像一趟没有终点的沙漠长途：没有环道、没有回程、没有终点线。只有一条始终向前延伸的朝霞公路，温柔地左右摆动、起伏，每隔一段就有一条星流加速带和一座可以冲上去的 MAGLEAP 飞坡；路会一直重复向前，里程与时间不会重置。护甲容量提升 30%，给长途多留一点余量。",
+        "shape": "open-road", "align": "open",
+        "shapeParams": {},
+        "mapSize": 4096, "worldSize": 16000.0,
+        "lapRange": [1.0, 2.0],
         "pattern": "horizon", "backdrop": "horizon",
-        "halfWidth": 64.0, "arrowCount": 72,
+        "halfWidth": 72.0, "arrowCount": 0,
         "terrain": {"base": 54.0, "features": [
             {"x": -2600, "z": -2200, "amount": -30, "rx": 3400, "rz": 2900},
             {"x": 2500, "z": 2200, "amount": 250, "rx": 2600, "rz": 2300},
@@ -285,7 +281,24 @@ TRACKS = [
             {"x": 1900, "z": -2300, "amount": 130, "rx": 3200, "rz": 2200},
         ]},
         # One flyable leap per starway leg, 12 in total.
-        "jumps": [
+        "openRoad": {
+            "period": 11200.0, "zStart": -6200.0, "wrapZ": 5000.0,
+            "zMin": -6650.0, "zMax": 7900.0, "sampleStep": 30.0,
+            "curve": {"a1": 470.0, "a2": 90.0, "a3": 28.0},
+            "height": {"base": 210.0, "b1": 85.0, "b2": 22.0, "b3": 8.0},
+            # Lip positions are measured from zStart inside one 11200-unit period.
+            "ramps": [
+                {"phase": 1800.0, "name": "DAWN RUN", "nameZh": "朝霞飞跃", "tip": "无尽公路 · 晨光里的第一次腾空", "arc": 142, "chord": 650, "color": 0x5CE8FF, "series": "A"},
+                {"phase": 7600.0, "name": "MIRAGE LEAP", "nameZh": "海市蜃楼", "tip": "无尽公路 · 越过远方的金色蜃景", "arc": 154, "chord": 680, "color": 0xFFC857, "series": "B"},
+            ],
+            "boosts": [
+                {"phase": 800.0, "tag": "straight", "nameZh": "长路续航"},
+                {"phase": 1650.0, "tag": "ramp-A", "nameZh": "朝霞助跑"},
+                {"phase": 4800.0, "tag": "straight", "nameZh": "长路续航"},
+                {"phase": 7450.0, "tag": "ramp-B", "nameZh": "蜃楼助跑"},
+            ],
+        },
+        "jumpsLegacyUnused": [
             {"name": "FIRST LIGHT", "nameZh": "初光飞跃", "tip": "第 1 段星轨 · 冲坡掠过晨光", "focus": 0.035, "arc": 154, "chord": 690, "color": 0x5CE8FF},
             {"name": "STARFALL LEAP", "nameZh": "星陨飞跃", "tip": "第 2 段星轨 · 贴线起跳", "focus": 0.1075, "arc": 132, "chord": 640, "color": 0xFFC857},
             {"name": "COMET ARC", "nameZh": "彗尾腾空", "tip": "第 3 段星轨 · 越过星闸", "focus": 0.1835, "arc": 146, "chord": 680, "color": 0x78E8FF},
@@ -302,8 +315,8 @@ TRACKS = [
         "physics": {"armorMultiplier": 1.3},
         "mechanic": {
             "type": "boostPads", "id": "starstream_boost", "nameEn": "STARSTREAM BOOST", "nameZh": "星流加速",
-            "desc": "二十四条星流加速带：十二段飞跃的坡前各有一条，另外十二条布设于漫长星轨，踩中即获得 +0.9 档、1.2 秒超频推进，每条冷却 2 秒。本图独有护甲强化：护盾容量 ×1.3（+30%），同样的碰撞掉血量更低；驾驶、极速、漂移、转向与手机手柄操控完全沿用通用内核。",
-            "params": {"length": 110.0, "halfWidth": 22.0, "strength": 0.9, "holdFrames": 70, "freePads": 12},
+            "desc": "每个 11.2 km 公路周期有 4 条星流加速带（2 条飞跃助跑、2 条长路续航）与 2 座可选 MAGLEAP 飞坡；驶过后前方是同一条公路的继续延伸，里程与时间永不回退。踩中加速带 +0.9 档、约 1.2 秒，冷却 2 秒。本图独有护甲容量 ×1.3（+30%），驾驶、转向、漂移与手机手柄操控完全沿用通用内核。",
+            "params": {"length": 120.0, "halfWidth": 24.0, "strength": 0.9, "holdFrames": 70, "freePads": 0},
         },
         "checkpoints": [
             {"nameEn": "FIRST HORIZON", "nameZh": "初晓门", "color": 0x5CE8FF},
@@ -1329,14 +1342,14 @@ def gate(route, gid, kind, station, label, zh, name_en, name_zh, color, half_wid
 # --------------------------------------------------------------------------- #
 # Map baking
 # --------------------------------------------------------------------------- #
-def paint_maps(spec, route, terrain, ramp_list, barrier_list, half_width, width_px, dividers=None):
+def paint_maps(spec, route, terrain, ramp_list, barrier_list, half_width, width_px, dividers=None, closed=True):
     """Returns collision RGB, height RGB, stats dict."""
     coll = np.zeros((MAP, MAP, 3), dtype=np.uint8)
 
-    pts = [(MAP / 2.0 + p[0] * RATIO, MAP / 2.0 + p[1] * RATIO) for p in route[:-1]]
+    pts = [(MAP / 2.0 + p[0] * RATIO, MAP / 2.0 + p[1] * RATIO) for p in (route[:-1] if closed else route)]
     mask = Image.new("L", (MAP, MAP), 0)
     dr = ImageDraw.Draw(mask)
-    dr.line(pts + [pts[0]], fill=255, width=width_px, joint="curve")
+    dr.line(pts + [pts[0]] if closed else pts, fill=255, width=width_px, joint="curve")
     rr = width_px / 2.0
     for (px, py) in pts:
         dr.ellipse([px - rr, py - rr, px + rr, py + rr], fill=255)
@@ -1740,6 +1753,262 @@ def build_track(spec):
 
 
 # --------------------------------------------------------------------------- #
+# v11.1 ENDLESS HIGHWAY — open, one-way, periodic open road (no ring / no laps)
+# --------------------------------------------------------------------------- #
+def build_open_highway(spec):
+    """Bake an open, forward-only road. There is no closure edge, no return lane,
+    no checkpoint and no finish: the road is a single periodic ribbon along +Z.
+    race-bridge.js subtracts one period from the forward coordinate at the horizon
+    (a coordinate rebase, not a course loop) so the same road continues forever."""
+    global MAP, WORLD, RATIO
+    MAP, WORLD = int(spec["mapSize"]), float(spec["worldSize"])
+    RATIO = MAP / WORLD
+    tid = spec["id"]
+    od = spec["openRoad"]
+    P, z0, wrapz = float(od["period"]), float(od["zStart"]), float(od["wrapZ"])
+    zmin, zmax, step = float(od["zMin"]), float(od["zMax"]), float(od["sampleStep"])
+    assert abs((wrapz - z0) - P) < 1e-6, "wrap point must equal one forward period"
+    k = 2.0 * math.pi / P
+    cv, hv = od["curve"], od["height"]
+
+    def sample(z):
+        zp = (float(z) - z0) % P
+        a, b, c = cv["a1"], cv["a2"], cv["a3"]
+        x = -(a * math.cos(k * zp) + b * math.cos(2 * k * zp) + c * math.cos(3 * k * zp))
+        y = hv["base"] + hv["b1"] * math.sin(k * zp) + hv["b2"] * math.sin(2 * k * zp) + hv["b3"] * math.sin(3 * k * zp)
+        return np.array([x, float(z), y], dtype=float)
+
+    def planar(z):
+        p = sample(z)
+        return np.array([p[0], p[1]])
+
+    def tangent(z):
+        return unit(planar(z + 0.6) - planar(z - 0.6))
+
+    zs = list(np.arange(zmin, zmax + step * 0.25, step))
+    zs[-1] = zmax
+    route = [[r4(sample(z)[0]), r4(z)] for z in zs]
+    route_y = [float(sample(z)[2]) for z in zs]
+    n = len(route) - 1
+    seg = np.linalg.norm(np.diff(np.asarray(route, dtype=float), axis=0), axis=1)
+    arc_len = float(seg.sum())
+    half_width = 70.3125  # odd 37 px road on the 4096²/16000 bake
+    width_px = int(round(2.0 * spec["halfWidth"] * RATIO))
+    if width_px % 2 == 0:
+        width_px -= 1
+    half_width = (width_px / 2.0 - 0.5) / RATIO
+    print(f"\n=== {tid} · {spec['name']} / {spec['nameZh']} (open road) ===")
+    print(f"  baked highway z[{zmin},{zmax}] period={P} wrapZ={wrapz} startZ={z0} points={len(route)} arc={arc_len:.1f}")
+    terrain = make_height(spec, route=route, route_y=np.asarray(route_y), arc_len=arc_len)
+
+    # ---- flyable ramps: repeat each period template for every physical copy the
+    # baked strip can show; only the copies before wrapZ are driven, the next one
+    # is the forward continuation visible just before the coordinate rebase. ----
+    ramps, barriers = [], []
+    rlen, rrise, rhw = RAMP["length"], RAMP["rise"], RAMP["halfWidth"]
+    for template in od["ramps"]:
+        for kk in range(-2, 4):
+            lipz = z0 + float(template["phase"]) + kk * P
+            footz = lipz - rlen
+            if footz < zmin + 20 or lipz + float(template["chord"]) + 120 > zmax - 20:
+                continue
+            foot2, lip2 = planar(footz), planar(lipz)
+            lip3, foot3 = sample(lipz), sample(footz)
+            direction = unit(lip2 - foot2)
+            right = right_of(direction)
+            # target lies on the centreline at the requested straight chord length.
+            want = float(template["chord"])
+            best = None
+            for dz in np.arange(want * 0.72, want * 1.32, 0.5):
+                tz = lipz + float(dz)
+                ch = float(np.linalg.norm(planar(tz) - lip2))
+                if best is None or abs(ch - want) < best[0]:
+                    best = (abs(ch - want), tz, ch)
+            tz = float(best[1])
+            target2 = planar(tz)
+            target3 = sample(tz)
+            tgt_tan = tangent(tz)
+            chord_old = float(np.linalg.norm(lip2 - foot2))
+            cp1 = lip2 + direction * chord_old * 0.34
+            cp2 = target2 - tgt_tan * chord_old * 0.40
+            path_len = bezier_length(lip2, cp1, cp2, target2)
+            frames = int(round(max(JUMP["minFlightFrames"], min(JUMP["maxFlightFrames"], round(path_len / JUMP["cruiseSpeed"])))))
+            flight_speed = path_len / frames
+            land_idx = int(min(range(len(zs)), key=lambda i: abs(zs[i] - tz)))
+            seq = len(ramps) + 1
+            jump_id = f"jump-{seq}"
+            foot_deck, lip_deck, target_deck = float(foot3[2]), float(lip3[2]), float(target3[2])
+            ramp = {
+                "id": f"{tid}-jump-{seq}", "index": seq - 1, "jumpId": jump_id,
+                "name": template["name"], "nameZh": template["nameZh"], "tip": template["tip"], "color": template["color"],
+                "series": template["series"], "phase": round(float(template["phase"]), 3), "periodIndex": kk,
+                "station": round((lipz - zmin) / (zmax - zmin), 8),
+                "footStation": round((footz - zmin) / (zmax - zmin), 8),
+                "targetStation": round((tz - zmin) / (zmax - zmin), 8),
+                "x": r4(lip2[0]), "z": r4(lip2[1]),
+                "foot": {"x": r4(foot2[0]), "z": r4(foot2[1]), "y": r4(foot_deck)},
+                "lip": {"x": r4(lip2[0]), "z": r4(lip2[1]), "y": r4(lip_deck)},
+                "target": {"x": r4(target2[0]), "z": r4(target2[1]), "y": r4(target_deck)},
+                "dir": {"x": r6(direction[0]), "z": r6(direction[1])},
+                "right": {"x": r6(right[0]), "z": r6(right[1])},
+                "cp1": {"x": r4(cp1[0]), "z": r4(cp1[1])},
+                "cp2": {"x": r4(cp2[0]), "z": r4(cp2[1])},
+                "landingDir": {"x": r6(tgt_tan[0]), "z": r6(tgt_tan[1]), "index": land_idx},
+                "halfWidth": rhw, "length": rlen, "rise": rrise, "arc": int(template["arc"]),
+                "chord": r4(float(np.linalg.norm(target2 - lip2))),
+                "pathLength": r4(path_len), "flightFrames": frames, "flightSpeed": r4(flight_speed),
+                "footDeck": r4(foot_deck), "lipDeck": r4(lip_deck), "targetDeck": r4(target_deck),
+                "launchDeckY": r4(lip_deck + rrise + 0.18), "barrierId": f"{tid}-bulwark-{seq}",
+            }
+            bz = lipz + JUMP["barrierOffset"]
+            bp, bt = planar(bz), tangent(bz)
+            br = right_of(bt)
+            barrier = {
+                "id": f"{tid}-bulwark-{seq}", "index": seq - 1, "jumpId": jump_id, "series": template["series"],
+                "station": round((bz - zmin) / (zmax - zmin), 8), "x": r4(bp[0]), "z": r4(bp[1]),
+                "tx": r6(bt[0]), "tz": r6(bt[1]), "rx": r6(br[0]), "rz": r6(br[1]),
+                "halfSpan": r4(BULWARK_HALF), "bypass": r4(half_width - BULWARK_HALF), "optional": True,
+                "thickness": BARRIER_THICK, "height": BARRIER_HEIGHT, "roadHalfWidth": r4(half_width),
+            }
+            ramps.append(ramp); barriers.append(barrier)
+    ramps.sort(key=lambda r: r["z"]); barriers.sort(key=lambda r: r["z"])
+    for i, r in enumerate(ramps):
+        r["index"] = i; r["jumpId"] = f"jump-{i + 1}"; r["barrierId"] = f"{tid}-bulwark-{i + 1}"
+    for i, b in enumerate(barriers):
+        b["index"] = i; b["jumpId"] = f"jump-{i + 1}"; b["id"] = f"{tid}-bulwark-{i + 1}"
+
+    # ---- starstream boost strips: physical copies for the baked strip, periodic.
+    mech = spec["mechanic"]; prm = mech["params"]
+    pads = []
+    for pd in od["boosts"]:
+        for kk in range(-2, 4):
+            bz = z0 + float(pd["phase"]) + kk * P
+            if bz - float(prm["length"]) * 0.5 < zmin + 30 or bz + float(prm["length"]) * 0.5 > zmax - 30:
+                continue
+            p2, t = planar(bz), tangent(bz)
+            r = right_of(t)
+            pads.append({
+                "id": f"boost-{len(pads) + 1}", "tag": pd["tag"], "nameZh": pd.get("nameZh", ""),
+                "station": round((bz - zmin) / (zmax - zmin), 8),
+                "x": r4(p2[0]), "z": r4(p2[1]), "tx": r6(t[0]), "tz": r6(t[1]), "rx": r6(r[0]), "rz": r6(r[1]),
+                "length": float(prm["length"]), "halfWidth": float(prm["halfWidth"]),
+                "strength": float(prm["strength"]), "holdFrames": int(prm["holdFrames"]), "color": spec["theme"]["warn"],
+            })
+    pads.sort(key=lambda p: p["z"])
+    for i, pd in enumerate(pads):
+        pd["id"] = f"boost-{i + 1}"
+
+    # ---- direction / jump arrows on the open ribbon.
+    arrows = []
+
+    def add_arrow(z, kind, size=1.0, tag=""):
+        if any(abs(a["z"] - z) < 52.0 for a in arrows):
+            return False
+        p, t = planar(z), tangent(z)
+        r = right_of(t)
+        yaw = math.atan2(t[0], t[1])
+        if kind == "left":
+            yaw += 0.44
+        elif kind == "right":
+            yaw -= 0.44
+        fx, fz = math.sin(yaw), math.cos(yaw)
+        gx, gz = -math.cos(yaw), math.sin(yaw)
+        arrows.append({
+            "id": f"arrow-{len(arrows) + 1}", "kind": kind, "tag": tag, "size": size,
+            "station": round((z - zmin) / (zmax - zmin), 8), "x": r4(p[0]), "z": r4(z),
+            "tx": r6(t[0]), "tz": r6(t[1]), "rx": r6(r[0]), "rz": r6(r[1]),
+            "yaw": r6(yaw), "fx": r6(fx), "fz": r6(fz), "gx": r6(gx), "gz": r6(gz),
+        })
+        return True
+
+    for rp in ramps:
+        add_arrow(rp["foot"]["z"] - 44.0, "jump", 1.35, rp["jumpId"])
+    for z in np.arange(zmin + 180.0, zmax - 120.0, 760.0):
+        if abs(z - z0) < 90.0:
+            continue
+        t1, t2 = tangent(z + 26.0), tangent(z + 110.0)
+        delta = math.atan2(t1[0] * t2[1] - t1[1] * t2[0], t1[0] * t2[0] + t1[1] * t2[1])
+        kind = "right" if delta > 0.10 else ("left" if delta < -0.10 else "straight")
+        add_arrow(float(z), kind)
+    arrows.sort(key=lambda a: a["z"])
+    for i, a in enumerate(arrows):
+        a["id"] = f"arrow-{i + 1}"
+
+    coll, height_rgb, road, ring, stats = paint_maps(spec, route, terrain, ramps, barriers, half_width, width_px, closed=False)
+    out_dir = TEX_ROOT / tid; out_dir.mkdir(parents=True, exist_ok=True)
+    coll_path, height_path = out_dir / "collision.png", out_dir / "height.png"
+    Image.fromarray(coll).save(coll_path, optimize=True)
+    Image.fromarray(height_rgb).save(height_path, optimize=True)
+    theme = spec["theme"]
+    start = {
+        "id": "start", "kind": "start", "station": 0.0, "index": (z0 - zmin) / step,
+        "x": r4(sample(z0)[0]), "z": r4(z0), "tx": 0.0, "tz": 1.0, "rx": -1.0, "rz": 0.0,
+        "halfWidth": r4(half_width + GATE_EXTRA), "color": theme["primary"], "label": "START", "labelZh": "起点",
+        "nameEn": "HIGHWAY ENTRY", "nameZh": "公路入口",
+    }
+    lap_est = round(P / 360.0, 1)  # one forward period at base top speed; informational only
+    pack = {
+        "id": tid, "version": VERSION, "order": 6, "trackId": tid, "kind": "open-road",
+        "name": spec["name"], "nameZh": spec["nameZh"], "subtitle": spec["subtitle"], "tagline": spec["tagline"],
+        "lapLength": P, "lapEstimateSec": lap_est, "sampleStep": round(arc_len / n, 2),
+        "mapSize": MAP, "worldSize": WORLD, "halfWidth": round(half_width, 2),
+        "collisionUrl": f"textures/tracks/{tid}/collision.png", "heightUrl": f"textures/tracks/{tid}/height.png",
+        "spawn": {"x": r4(sample(z0)[0]), "y": r4(float(sample(z0)[2]) + 5.0), "z": r4(z0), "yaw": 0.0},
+        "grid": {"x": r4(sample(z0)[0]), "z": r4(z0)},
+        "route": route, "routeY": [r4(v) for v in route_y],
+        "elevation": {"min": round(min(route_y), 2), "max": round(max(route_y), 2), "range": round(max(route_y) - min(route_y), 2),
+                      "maxGrade": round(float(np.max(np.abs(np.diff(route_y)) / np.diff(zs))) if False else 0.0, 5), "terms": []},
+        "start": start, "finish": None, "checkpoints": [], "barriers": barriers, "arrows": arrows,
+        "shape": spec["shape"], "shapeParams": {}, "jumpPattern": "v8_bulwark", "obstaclePattern": "v8_bulwark",
+        "jumps": {"pattern": "v8_bulwark", "openRoad": True,
+                  "config": {"minLaunchSpeed": JUMP["minLaunchSpeed"], "cruiseSpeed": JUMP["cruiseSpeed"],
+                             "minFlightFrames": JUMP["minFlightFrames"], "maxFlightFrames": JUMP["maxFlightFrames"], "openRoad": True},
+                  "ramps": ramps},
+        "terrain": {"base": spec["terrain"]["base"], "features": spec["terrain"]["features"]},
+        "theme": theme, "startClearRadius": 0.0,
+        "mechanics": {"type": mech["type"], "id": mech["id"], "nameEn": mech["nameEn"], "nameZh": mech["nameZh"],
+                      "desc": mech["desc"], "params": prm},
+        "boosts": pads, "hazards": [], "pulseGates": [], "physics": spec.get("physics"), "dividers": [],
+        "openRoad": {"period": P, "zStart": z0, "wrapZ": wrapz, "zMin": zmin, "zMax": zmax,
+                     "curve": cv, "height": hv, "padsPerPeriod": len(od["boosts"]), "rampsPerPeriod": len(od["ramps"]),
+                     "bakedRamps": len(ramps), "bakedPads": len(pads), "worldUnitsPerKm": 1000.0},
+    }
+    grad = 0.0
+    max_curv = 0.0
+    for z in np.arange(zmin, zmax, 1.0):
+        grad = max(grad, abs(float(sample(z + 0.5)[2] - sample(z - 0.5)[2])))
+        xm, x0, xp = float(sample(z - 1.0)[0]), float(sample(z)[0]), float(sample(z + 1.0)[0])
+        d1, d2 = (xp - xm) * 0.5, xp - 2.0 * x0 + xm
+        max_curv = max(max_curv, abs(d2) / ((1.0 + d1 * d1) ** 1.5))
+    pack["elevation"]["maxGrade"] = round(grad, 5)
+    manifest = {
+        "version": VERSION, "generator": "tools/build-tracks.py", "id": tid, "name": spec["name"], "nameZh": spec["nameZh"],
+        "shape": "open-road", "shapeParams": {}, "kind": "open-road", "mapSize": MAP, "worldSize": WORLD,
+        "period": P, "zStart": z0, "wrapZ": wrapz, "zMin": zmin, "zMax": zmax,
+        "cycleLength": P, "lapLength": P, "lapEstimateSec": lap_est, "arcLengthBaked": round(arc_len, 1),
+        "minRadius": round(1.0 / max(max_curv, 1e-12), 1), "maxGrade": round(grad, 5),
+        "samples": len(route), "sampleStep": round(arc_len / n, 2), "halfWidth": round(half_width, 2), "widthPx": width_px,
+        "bounds": {"x": [round(min(p[0] for p in route), 1), round(max(p[0] for p in route), 1)], "z": [zmin, zmax]},
+        "elevation": {**pack["elevation"]},
+        "gradient": {"minimum": ELEV_FLOOR, "maximum": ELEV_FLOOR + ELEV_SPAN_MAX, "note": "not used for open road"},
+        "generation": {"kind": "open-road", "seed": None, "symmetric": False, "closedLoop": False, "oneWay": True},
+        "jumpPattern": "v8_bulwark", "obstaclePattern": "v8_bulwark",
+        "jumpCount": len(ramps), "barrierCount": len(barriers), "dividerCount": 0, "obstacleCount": len(barriers),
+        "rampsPerPeriod": len(od["ramps"]), "padsPerPeriod": len(od["boosts"]), "boostsBaked": len(pads),
+        "arrowCount": len(arrows), "arrowKinds": {k: sum(1 for a in arrows if a["kind"] == k) for k in sorted({a["kind"] for a in arrows})},
+        "mechanic": {"id": mech["id"], "type": mech["type"], "nameZh": mech["nameZh"], "nameEn": mech["nameEn"],
+                     "boostCount": len(pads), "hazardCount": 0, "pulseGateCount": 0, "physics": spec.get("physics")},
+        "outputs": {
+            "collision": {"path": f"client/public/hexgl/textures/tracks/{tid}/collision.png", "sha256": hashlib.sha256(coll_path.read_bytes()).hexdigest(),
+                          "bytes": coll_path.stat().st_size, **{k: stats[k] for k in ("roadPixels", "ringPixels", "barrierPixels", "rampPixels", "dividerPixels")}},
+            "height": {"path": f"client/public/hexgl/textures/tracks/{tid}/height.png", "sha256": hashlib.sha256(height_path.read_bytes()).hexdigest(), "bytes": height_path.stat().st_size},
+        },
+    }
+    print(f"  open=yes closedLoop=no period={P} rampTemplates={len(od['ramps'])} bakedRamps={len(ramps)} padsPerPeriod={len(od['boosts'])} bakedPads={len(pads)} arrows={len(arrows)} halfWidth={half_width:.2f}")
+    return pack, manifest, arc_len
+
+
+# --------------------------------------------------------------------------- #
 # Outputs
 # --------------------------------------------------------------------------- #
 def _nz(o):
@@ -1777,6 +2046,7 @@ def write_outputs(packs, manifests, preview_items):
             "subtitle": p["subtitle"], "tagline": p["tagline"],
             "lapLength": p["lapLength"], "lapEstimateSec": p["lapEstimateSec"], "halfWidth": p["halfWidth"],
             "mapSize": p.get("mapSize", 2048), "worldSize": p.get("worldSize", 6000.0),
+            "kind": p.get("kind", "circuit"), "openRoad": p.get("openRoad"),
             "style": p["theme"]["pattern"], "backdrop": p["theme"]["backdrop"],
             "accents": ["#" + format(p["theme"]["primary"], "06x"), "#" + format(p["theme"]["secondary"], "06x"), "#" + format(p["theme"]["accent"], "06x")],
             "road": ["#" + format(p["theme"]["roadA"], "06x"), "#" + format(p["theme"]["roadB"], "06x")],
@@ -1804,6 +2074,7 @@ def write_outputs(packs, manifests, preview_items):
             "subtitle": p["subtitle"], "tagline": p["tagline"],
             "lapLength": p["lapLength"], "lapEstimateSec": p["lapEstimateSec"], "halfWidth": p["halfWidth"],
             "mapSize": p.get("mapSize", 2048), "worldSize": p.get("worldSize", 6000.0),
+            "kind": p.get("kind", "circuit"), "openRoad": p.get("openRoad"),
             "style": p["theme"]["pattern"], "backdrop": p["theme"]["backdrop"],
             "accents": [col("primary"), col("secondary"), col("accent")],
             "road": [col("roadA"), col("roadB")],
@@ -1857,8 +2128,9 @@ def draw_preview(preview_items):
         spec, route, pack, m = item
         col = (idx % 3) * 640
         row = (idx // 3) * 640
-        ox, oy = col + 320, row + 350
-        sc = 0.108
+        open_preview = bool(pack.get("openRoad"))
+        ox, oy = col + 320, row + (300 if open_preview else 350)
+        sc = 0.038 if open_preview else 0.108
         th = pack["theme"]
         accent = (th["primary"] >> 16 & 255, th["primary"] >> 8 & 255, th["primary"] & 255)
         road = (th["roadB"] >> 16 & 255, th["roadB"] >> 8 & 255, th["roadB"] & 255)
@@ -1906,11 +2178,17 @@ def draw_preview(preview_items):
             d.ellipse([cxp - 5, cyp - 5, cxp + 5, cyp + 5], outline=(120, 255, 190), width=2)
         sxp, syp = ox + pack["grid"]["x"] * sc, oy + pack["grid"]["z"] * sc
         d.ellipse([sxp - 7, syp - 7, sxp + 7, syp + 7], fill=(255, 210, 80))
-        fxp, fyp = ox + pack["finish"]["x"] * sc, oy + pack["finish"]["z"] * sc
-        d.rectangle([fxp - 5, fyp - 5, fxp + 5, fyp + 5], outline=(255, 255, 255), width=2)
+        if pack.get("finish"):
+            fxp, fyp = ox + pack["finish"]["x"] * sc, oy + pack["finish"]["z"] * sc
+            d.rectangle([fxp - 5, fyp - 5, fxp + 5, fyp + 5], outline=(255, 255, 255), width=2)
+        else:
+            # Open highway: an arrow at the leading end (no finish marker exists).
+            ex, ey = ox + route[-1][0] * sc, oy + route[-1][1] * sc
+            d.polygon([(ex, ey - 10), (ex - 6, ey + 3), (ex + 6, ey + 3)], fill=(255, 255, 255))
         d.text((col + 20, row + 16), f"0{idx + 1}  {spec['name']} / {spec['nameZh']}", fill=(240, 248, 255))
         mech_txt = (m.get("mechanic") or {}).get("nameEn", "")
-        d.text((col + 20, row + 34), f"len {m['lapLength']:.0f}  est {m['lapEstimateSec']:.0f}s  minR {m['minRadius']:.0f}  jumps {m['jumpCount']}  arrows {m['arrowCount']}  {spec['shape']}  {mech_txt}", fill=(150, 190, 215))
+        min_r = m.get("minRadius", 0)
+        d.text((col + 20, row + 34), f"len {m['lapLength']:.0f}  est {m['lapEstimateSec']:.0f}s  minR {min_r:.0f}  jumps {m['jumpCount']}  arrows {m['arrowCount']}  {spec['shape']}  {mech_txt}", fill=(150, 190, 215))
         # v8.2 elevation profile sparkline (deck height along the lap).
         ry = pack.get("routeY") or []
         if ry:
@@ -1970,7 +2248,7 @@ def main():
     previews.append(({"name": legacy_pack["name"], "nameZh": legacy_pack["nameZh"], "shape": "legacy-v7"},
                      legacy_pack["route"], legacy_pack, legacy_manifest))
     for spec in sorted(TRACKS, key=lambda s: s["order"]):
-        pack, manifest, _arc = build_track(spec)
+        pack, manifest, _arc = build_open_highway(spec) if spec.get("openRoad") else build_track(spec)
         packs.append(pack)
         manifests.append(manifest)
         previews.append((spec, pack["route"], pack, manifest))

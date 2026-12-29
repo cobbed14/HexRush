@@ -11,9 +11,9 @@ import org.springframework.test.context.ActiveProfiles;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * v11 星星总产出与定价：赛道集合由 TrackCatalog 固定为六条（不再受 TRACK_COUNT 配置影响）。
- * 总产出 = 6 赛道 × 3 赛制 × 3 星 = 54；飞艇价格为固定星数 0 / 4 / 8 / 13 / 19（合计 44，留 10 星余量）。
- * 即使环境中残留旧的 snowrush.achievements.track-count 配置，结果也必须恒为 54 星与固定价格。
+ * v9.1 星星总产出与定价：赛道集合由 TrackCatalog 固定为五条（不再受 TRACK_COUNT 配置影响）。
+ * 总产出 = 5 赛道 × 3 赛制 × 3 星 = 45；飞艇价格为固定星数 0 / 4 / 8 / 13 / 19（合计 44，留 1 星余量）。
+ * 即使环境中残留旧的 snowrush.achievements.track-count 配置，结果也必须恒为 45 星与固定价格。
  */
 @ActiveProfiles("test")
 @SpringBootTest(properties = {
@@ -28,10 +28,10 @@ class AchievementScalingTest {
     GameService gameService;
 
     @Test
-    void sixTracksAlwaysProduce54StarsAndPricesAreFixed() {
-        assertEquals(6, achievements.trackCount(), "赛道数恒为 TrackCatalog 的六条");
+    void fiveTracksAlwaysProduce45StarsAndPricesAreFixed() {
+        assertEquals(5, achievements.trackCount(), "赛道数恒为 TrackCatalog 的五条");
         assertEquals(9, achievements.maxStarsPerTrack());
-        assertEquals(54, achievements.totalStars());
+        assertEquals(45, achievements.totalStars());
         assertEquals(AchievementService.SKINS.size(), 5, "皮肤数量固定 5 艘");
         assertEquals(0, achievements.priceOf("feisar"));
         assertEquals(4, achievements.priceOf("overtone"));
@@ -43,11 +43,11 @@ class AchievementScalingTest {
         assertTrue(achievements.priceOf("overtone") < achievements.priceOf("xstarfighter")
                 && achievements.priceOf("xstarfighter") < achievements.priceOf("fighter")
                 && achievements.priceOf("fighter") < achievements.priceOf("ship03"), "逐艘严格递增");
-        // 18 条（赛道 × 赛制）进度与 6×3 阈值表
+        // 15 条（赛道 × 赛制）进度与 5×3 阈值表
         var progress = achievements.progress(999_999L);
-        assertEquals(6, progress.tracks().size());
-        assertEquals(18, progress.modes().size());
-        assertEquals(TrackCatalog.IDS, progress.tracks().stream().map(t -> t.track()).toList());
+        assertEquals(5, progress.tracks().size());
+        assertEquals(15, progress.modes().size());
+        assertEquals(TrackCatalog.RANKED_IDS, progress.tracks().stream().map(t -> t.track()).toList());
         for (var track : progress.tracks()) {
             assertEquals(GameService.MODES.keySet(), track.modes().stream().map(m -> m.mode()).collect(java.util.stream.Collectors.toSet()));
             assertTrue(track.modes().stream().allMatch(m -> track.track().equals(m.track())));

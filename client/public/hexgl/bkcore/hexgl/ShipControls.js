@@ -959,7 +959,10 @@ bkcore.hexgl.ShipControls.prototype.flyJumpFrame = function(dt)
 		// ship already lands along the carriageway tangent; this keeps it on
 		// that carriageway through the immediate bend unless the pilot steers
 		// deliberately (|steer| >= 0.15), which immediately cancels the assist.
-		js.assistFrames = 120;
+		// v11.1 open highway has no cyclic route index to assist along; the
+		// landing is already aligned to the forward tangent and stays manual.
+		if(js.config && js.config.openRoad) js.assistFrames = 0;
+		else js.assistFrames = 120;
 		js.routeIndex = j.landingDir.index;
 		js.previous.x = this.dummy.position.x;
 		js.previous.z = this.dummy.position.z;

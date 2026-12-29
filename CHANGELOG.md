@@ -2,21 +2,18 @@
 
 All notable changes to HexRush are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/) and the project uses Conventional Commits.
 
-## [11.0.0] - 2026-12-29
+## [11.1.0] - 2026-12-29
 
-### Added
-- **ENDLESS HORIZON 无尽长空** (`endless`, 大厅 06): a sixth endurance circuit baked from `serpentine` (12 ultra-long starway legs joined by wide-radius return sweeps). Measured lap **131,422.6 world units ≈ 131.4 km**, lap estimate **365.1 s ≈ 6:05**, **min radius 494.9** (over 2× the widest original layout, ~4× v8's typical 125), elevation 90–1010 at ≤14.25% grade, half-width 61.52, 4,381 route samples.
-- **12 MAGLEAP leaps** (one per starway leg; arcs 126–154, chords ≈620–700) and **24 STARSTREAM BOOST pads** (12 before jumps + 12 free pads; 110×44u, +0.9 step / 70 frames). `starstream_boost` uses the shared boostPads mechanic. No sand pits/pulse gates on this map.
-- **Per-track armor capacity**: pack physics `{armorMultiplier: 1.3}`. `race-bridge.js` calls new `hexrushTrackPack.applyTrackPhysics(ship)` after `tweakShipControls()` and before reset, so HUD starts at 130 shield; collisions still use the shared damage rule. No steering/thrust/brake/drift/controller override.
-- **Horizon theme** on an enlarged bake: custom dawn-star road texture, sky dome, starfield ground and atmosphere. Packs' existing `mapSize/worldSize` are now honored: 4096² physics maps over a 12000×12000 world, same px/world ratio as 2048²/6000. `Cityscape.js` sets collision/height pixel ratio from the active pack; `hexrush-arena.js` map builder inherits `ctx.track.pixelRatio`.
-- **Sixth track wired through offline, backend and arena**: desktop `TRACK_CATALOG`/`STAR_RULES`, Java `TrackCatalog`/`AchievementService`/`ArenaService`, client `TRACKS`, lobby cards and leaderboard tabs. Total star output rises **45 → 54**, ship prices stay 0/4/8/13/19. New endurance thresholds: sprint 600/480/420 s, circuit 1800/1440/1260 s, grandprix 1740/1380/1200 s (1★/2★/3★). Default Arena max race raised to 40 min.
-- Tests: new `client/tests/v11-endless-horizon.test.mjs` covers length/radius/clearance, 12 jumps/24 pads, armor-only physics, large-map wiring, threshold parity; existing client/desktop/backend suites updated for six tracks.
-
-### Changed
-- Regenerated pack/data outputs with six tracks; `config.js`, lobby hero copy/footer count, mode descriptions, rules modal and grid columns updated. Offline and online score validation limits unchanged (1-hour score cap).
-- `hexrush-trackpack.updateMechanics` now increments `shipControls.stats.boostCount` whenever a geometry-based `boostPads` strip actually fires. Previously the result card showed “氮气带触发 0 次” for thermal vents / starstream pads even though they worked; now the count matches activations (also fixes the existing Magma display).
-- Arena relay/HUD handles the enlarged world and armor: backend coordinates clamp ±6000, `endless` rooms allow shield 0–130 (others remain 0–100), and the client shield bar is normalised by its own capacity. No controller input mapping or vehicle handling code changed.
-- **Verified full lap:** ENDLESS HORIZON sprint completed in **06:05.388 → 3/3★**, 690 km/h top speed, 12 jumps, 24 starstream activations, 11 collisions, final shield 0.772/1.30; client 87/87, desktop 43/43, backend 60/60 tests green. Details in [docs/endless-horizon.md](docs/endless-horizon.md).
+### Changed — 方向修正：第06图改为非环形无尽公路
+- **ENDLESS HIGHWAY 无尽公路** (`endless`, 大厅06) replaces the earlier closed snake endurance loop: it is now an **open, one-way, forward-only** road, not a circuit. 486 centreline samples strictly increase in +Z across one baked strip `z∈[-6650,7900]`; no finish, checkpoints, return lane or U-turn. A periodic road (`P=11200`) is continued indefinitely by a forward coordinate rebase at `wrapZ=5000`; time, speed, armor and accumulated forward distance continue.
+- Gentle geometry: three-harmonic lateral weave amplitude ±588 over11200, **min radius≈2937**, max heading sway≈22°, height≈117–303 with **8.6% max grade**. Half-width70.31, 4096² collision/height maps over16000² world, theme `horizon`.
+- Gameplay rhythm per period: **2 MAGLEAP jumps** (`DAWN RUN` arc142/frames120, `MIRAGE LEAP` arc154/frames126) with optional wide bypass gates, and **4 STARSTREAM pads** (2 jump feeders +2 straight cruise; +0.9 step/70 frames). Three ramp copies and six pads are baked on the finite strip so the next-period ramp is already visible before the rebase.
+- **Open-road runtime**: `hexrush-trackpack` clamps centreline neighbours instead of closing open ribbons; `Gameplay` bypasses sectors/laps for open packs; `hexrush-items` disables roulette/rivals; `race-bridge` adds `resetOpenRoad/updateOpenRoad` and exposes forward distance; HUD swaps lap counter/minimap/item slot for a forward-only KM odometer. `ShipControls` handling constants are unchanged; only the pre-existing landing assist is disabled on this open map because there is no cyclic route index.
+- **Armor ×1.3 remains exclusive** via `physics.armorMultiplier`; HUD starts130, generic damage unchanged. Phone/keyboard inputs unchanged.
+- **Unranked experience**: no finish means no time score. Five closed circuits still award45★ (`TrackCatalog.RANKED_IDS`, `RANKED_TRACKS` exclude endless in progress); shop prices unchanged. Lobby explains “∞ km · 无终点 · 每周期2飞跃”, mode cards show endless cruise/unranked, footer shows5 ranked/45★. Arena whitelist/bounds remain available but not advertised as ranked.
+- Also fixes geometry-rendered `boostPads` now incrementing `stats.boostCount` on each actual activation (previous result could show0).
+- Tests updated: new `client/tests/v11-endless-highway.test.mjs` (open monotonic polyline, curvature, periodic ramps/pads, armor-only/runtime wiring,45★ isolation); client88/88, desktop43/43, backend60/60.
+- **Verified live**: continuous keyboard/telemetry drive78.4s reached17.916km with1 wrap; before `z4942→after z-6165` at600km/h with same x/-581, hp1.3→1.3 and km11.139→11.230. 7 pad activations (max690km/h), 3 jumps, zero collisions/falls. Coasting continued to20.177km. Details [docs/endless-highway.md](docs/endless-highway.md).
 
 ## [Desktop 0.4.0] - 2026-12-26
 

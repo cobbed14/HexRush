@@ -153,7 +153,7 @@
   }
 
   els.solo.addEventListener('click', () => {
-    runAction('正在进入维修区…', '正在加载离线档案、五条赛道与单人手机体感手柄服务…', () => api.playSolo());
+    runAction('正在进入维修区…', '正在加载离线档案、五条环形赛道、无尽公路与单人手机体感手柄服务…', () => api.playSolo());
   });
 
   els.host.addEventListener('click', () => {

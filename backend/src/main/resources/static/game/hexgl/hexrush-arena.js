@@ -822,9 +822,8 @@
       // as soon as the world exists, so it holds even before the first frame runs.
       var trackPhys = state.trackPack && state.trackPack.mechanics && state.trackPack.mechanics.physics;
       var trackShip = ctx.components && ctx.components.shipControls;
-      if (trackPhys && trackShip) {
-        if (trackPhys.driftChargeRate != null) trackShip.driftChargeRate = trackPhys.driftChargeRate;
-        if (trackPhys.driftMinCharge != null) trackShip.driftMinCharge = trackPhys.driftMinCharge;
+      if (trackPhys && trackShip && bkcore.hexgl.hexrushTrackPack.applyTrackPhysics) {
+        bkcore.hexgl.hexrushTrackPack.applyTrackPhysics(trackShip);
       }
     }
     // v5 MAGLEAP: raised flight ramps, landing pads and holo billboards.
@@ -846,7 +845,7 @@
     }
     // v7: labelled START / CHECKPOINT 01–03 / FINISH timing gantries. The
     // checkpoint lights react to the real local sector tracker.
-    if (bkcore.hexgl.hexrushSectors) {
+    if (bkcore.hexgl.hexrushSectors && !(bkcore.hexgl.hexrushTrackPack && bkcore.hexgl.hexrushTrackPack.openRoad)) {
       state.sectors = bkcore.hexgl.hexrushSectors.build({ scene: scene, heightData: heightData, maps: maps });
     }
     // v7 online rivals: recoloured Feisar ghosts fed by server snapshots.

@@ -134,10 +134,10 @@ test('离线 API：注册→大厅只读接口→成绩提交→成就/商店，
       '缺省 track 回退 aurora');
     const shop = await json(await fetch(`${srv.url}/api/shop`, { headers: auth }));
     assert.equal(shop.status, 200);
-    assert.equal(shop.body.totalStars, 54);
-    assert.equal(shop.body.trackCount, 6);
-    assert.equal(shop.body.tracks.length, 6);
-    assert.equal(shop.body.modes.length, 18);
+    assert.equal(shop.body.totalStars, 45);
+    assert.equal(shop.body.trackCount, 5);
+    assert.equal(shop.body.tracks.length, 5);
+    assert.equal(shop.body.modes.length, 15);
     assert.equal(shop.body.offline, true);
     assert.equal(shop.body.skins.find((s) => s.id === 'ship03').owned, false, '新账号 0★ 不拥有收费飞艇');
     assert.equal(shop.body.skins.find((s) => s.id === 'feisar').owned, true);

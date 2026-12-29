@@ -14,6 +14,10 @@
   var ended = false;
   var telemetryTimer = null;
   var starting = false;
+  // v11.1 ENDLESS HIGHWAY: coordinate rebase for the open, forward-only road.
+  // This is NOT a lap: it subtracts one spatial period at the horizon so the same
+  // periodic highway continues seamlessly ahead, while distance/time keep growing.
+  var openRoadState = null;
   var zeroInput = { steer: 0, throttle: 0, brake: 0, airbrake: 0, drift: 0 };
   // v8: the iframe URL (?track=aurora|magma|neon|cryo|solar) picks the pack at
   // script-load time; the bridge reports the active id back to the host.
@@ -227,6 +231,39 @@
   function itemsState() {
     try { return (engine && engine.components && engine.components.arena && engine.components.arena.items) || null; } catch (e) { return null; }
   }
+
+  function isOpenRoad() {
+    return !!(activeTrack && activeTrack.openRoad);
+  }
+
+  function resetOpenRoad(ship, pack) {
+    if (!pack || !pack.openRoad || !ship) { openRoadState = null; return; }
+    var ow = pack.openRoad;
+    openRoadState = {
+      period: Number(ow.period), startZ: Number(pack.spawn.z), wrapZ: Number(ow.wrapZ),
+      wraps: 0, travelled: 0, lastRawZ: Number(pack.spawn.z), shieldMax: Number(ship.maxShield) || 1
+    };
+  }
+
+  function updateOpenRoad(ship, g) {
+    if (!openRoadState || !ship || !ship.dummy || !g || !engine || !engine.active || engine.paused || g.step < 4 || g.step >= 100) return;
+    if (ship.destroyed || ship.falling) return;
+    var pos = ship.dummy.position;
+    var rawZ = pos.z;
+    if (rawZ >= openRoadState.wrapZ) {
+      var shift = openRoadState.period;
+      var nextZ = rawZ - shift;
+      pos.z = nextZ;
+      if (ship.mesh && ship.mesh.position !== pos) ship.mesh.position.z = nextZ;
+      if (ship.collisionPreviousPosition) ship.collisionPreviousPosition.z -= shift;
+      if (ship.currentVelocity) ship.currentVelocity.z = ship.currentVelocity.z || 0;
+      if (ship.jumpSystem && ship.jumpSystem.previous) ship.jumpSystem.previous.z -= shift;
+      openRoadState.wraps++;
+      rawZ = nextZ;
+    }
+    openRoadState.lastRawZ = rawZ;
+    openRoadState.travelled = Math.max(0, (rawZ - openRoadState.startZ) + openRoadState.wraps * openRoadState.period);
+  }
   function penalizeGhost(id, seconds) {
     var loss = Math.max(0, Number(seconds) || 0);
     if (!loss) return;
@@ -245,6 +282,7 @@
     var ship = engine.components.shipControls;
     var payload = { phase: 'idle' };
     if (g && ship) {
+      updateOpenRoad(ship, g);
       var phase = 'countdown';
       if (!engine.active) phase = g.step === 100 ? 'finishing' : 'ready';
       else if (engine.paused) phase = 'paused';
@@ -294,6 +332,11 @@
         yaw: ship.rotation.y || 0,
         roll: ship.roll || 0,
         jumping: !!(ship.jumpSystem && ship.jumpSystem.active),
+        openRoad: openRoadState ? {
+          enabled: true, period: openRoadState.period, wraps: openRoadState.wraps,
+          travelled: Math.round(openRoadState.travelled), distanceKm: openRoadState.travelled / 1000,
+          wrapZ: openRoadState.wrapZ, forwardOnly: true
+        } : null,
         // v7.4 single-player live map: ghost rivals + ranked standings.
         rivals: ghostList || [],
         standings: standingsPayload(ghostList, ship, g, sectorState, phase),
@@ -407,11 +450,11 @@
       var laps = Math.max(1, Math.min(20, Math.round(num(cfg.laps, 3))));
       var difficulty = num(cfg.difficulty, 0) === 1 ? 1 : 0;
       // v7.4: single-player holographic pace ghosts (visual only, no physics authority).
-      var ghostsOn = cfg.ghosts === true;
+      var ghostsOn = cfg.ghosts === true && !isOpenRoad();
       resetGhosts(ghostsOn, laps);
       var itemMod = itemsModule();
       var itemState = itemsState();
-      if (itemMod && itemState) {
+      if (itemMod && itemState && !isOpenRoad()) {
         itemMod.reset(itemState, {
           online: !!cfg.sync,
           seed: trackId + ':v10:' + Date.now(),
@@ -433,6 +476,7 @@
       if (bkcore.hexgl.hexrushTrackPack && typeof bkcore.hexgl.hexrushTrackPack.applyTrackPhysics === 'function') {
         bkcore.hexgl.hexrushTrackPack.applyTrackPhysics(ship);
       }
+      resetOpenRoad(ship, activeTrack);
       audioPause(false);
       ended = false;
       // v7 online starting grid: two columns, staggered rows. Each phone uses
@@ -606,6 +650,11 @@
         speed: ship ? ship.getRealSpeed(100) : 0,
         shield: ship ? ship.getShield(100) : 100,
         armor: ship ? { maxShield: ship.maxShield, shieldPoints: ship.shield, bonusPct: Math.round((ship.maxShield - 1) * 100) } : null,
+        openRoad: openRoadState ? {
+          enabled: true, period: openRoadState.period, wraps: openRoadState.wraps,
+          travelled: Math.round(openRoadState.travelled), distanceKm: openRoadState.travelled / 1000,
+          wrapZ: openRoadState.wrapZ, zStart: openRoadState.startZ, forwardOnly: true
+        } : null,
         checkpoint: g && g._hrSectors ? g._hrSectors.current().nextCheckpoint : 0,
         checkpointsTotal: (typeof HEXRUSH_CIRCUIT_V7 !== 'undefined' && HEXRUSH_CIRCUIT_V7) ? HEXRUSH_CIRCUIT_V7.checkpoints.length : 0,
         lapsCompleted: g && g._hrSectors ? g._hrSectors.current().lapsCompleted : 0,

@@ -131,7 +131,7 @@ test('每张小地图的要素都落在本赛道路面上，并能完整投影�
       const d = distToRoute(t.route, Number(x), Number(z));
       assert.ok(d <= hw + tol, `${id} ${what} 偏离中心线 ${d.toFixed(1)} > 路半宽 ${hw}`);
     };
-    const markers = [...t.checkpoints, t.start, t.finish];
+    const markers = [...t.checkpoints, t.start, t.finish].filter(Boolean);
     for (const m of markers) {
       inside(layout.project(m.x, m.z), m.id);
       onRoad(m.x, m.z, m.id);

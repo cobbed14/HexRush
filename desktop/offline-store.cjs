@@ -2,7 +2,7 @@
 
 // HexRush 独立离线版 · 本地档案与业务规则（v9.1：星星与排行榜按「赛道 × 赛制」隔离）。
 // 规则与后端 Java 实现保持一致：
-//   backend/src/main/java/com/snowrush/game/AchievementService.java（6 赛道 × 3 赛制星级阈值、飞艇固定定价）
+//   backend/src/main/java/com/snowrush/game/AchievementService.java（星表保留6赛道，进度仅5条环形赛道计星）
 //   backend/src/main/java/com/snowrush/game/GameService.java（成绩校验、积分、按赛道分隔的排行）
 //   backend/src/main/java/com/snowrush/game/TrackCatalog.java（六条赛道 id 与显示名）
 // 独立离线版与在线/网页版规则一致：新账号只拥有免费 Feisar，其余飞艇须用成就星星兑换（★ 4/8/13/19）。
@@ -30,6 +30,9 @@ const TRACK_CATALOG = Object.freeze([
   Object.freeze({ id: 'endless', name: 'ENDLESS HORIZON', nameZh: '无尽长空' }),
 ]);
 const TRACKS = Object.freeze(TRACK_CATALOG.map((t) => t.id));
+// v11.1: only the five closed circuits award stars and count toward 100%.
+// ENDLESS HIGHWAY is an unranked, non-looping cruise (no finish → no score).
+const RANKED_TRACKS = Object.freeze(['aurora', 'magma', 'neon', 'cryo', 'solar']);
 const DEFAULT_TRACK = 'aurora';
 
 // 参数顺序对应 1★ / 2★ / 3★ 阈值（毫秒）。与 AchievementService.STAR_RULES 完全一致（6 赛道 × 3 赛制）。
@@ -71,7 +74,7 @@ const STAR_RULES = Object.freeze({
   }),
 });
 
-// 飞艇固定定价（★）：0 / 4 / 8 / 13 / 19，逐艘严格递增，合计 44 / 54 总产出。
+// 飞艇固定定价（★）：0 / 4 / 8 / 13 / 19，逐艘严格递增，合计 44 / 45 总产出（无尽公路不计星）。
 // 顺序与 client/src/ship-catalog.js 的 SHIPS 保持一致。
 const SKINS = Object.freeze([
   Object.freeze({ id: 'feisar', name: 'Feisar', price: 0 }),
@@ -82,7 +85,7 @@ const SKINS = Object.freeze([
 ]);
 const STARS_PER_MODE = 3;
 const MAX_STARS_PER_TRACK = 3 * STARS_PER_MODE; // 9
-const TOTAL_STARS = TRACKS.length * MAX_STARS_PER_TRACK; // 54（6 条赛道 × 9 星）
+const TOTAL_STARS = RANKED_TRACKS.length * MAX_STARS_PER_TRACK; // 45（5 条环形赛道 × 9 星）
 const LIMITS = Object.freeze({ MIN_TOTAL_MS: 5_000, MAX_TOTAL_MS: 3_600_000, MIN_LAP_MS: 2_000, MAX_BOOST_COUNT: 10_000, MAX_COLLISIONS: 100_000, MAX_SPEED_KPH: 2_000 });
 
 class StoreError extends Error {
@@ -324,7 +327,7 @@ function createStore({ file, now = () => Date.now() }) {
   }
 
   function progress(userId) {
-    const tracks = TRACK_CATALOG.map((def) => {
+  const tracks = TRACK_CATALOG.filter((def) => RANKED_TRACKS.includes(def.id)).map((def) => {
       const modes = MODE_IDS.map((mode) => {
         const ruleDef = STAR_RULES[def.id][mode];
         const best = bestRecord(userId, def.id, mode);
@@ -354,7 +357,7 @@ function createStore({ file, now = () => Date.now() }) {
       owned: def.price === 0 || purchased.has(def.id),
     }));
     return {
-      trackCount: TRACKS.length,
+    trackCount: RANKED_TRACKS.length,
       maxStarsPerTrack: MAX_STARS_PER_TRACK,
       totalStars: TOTAL_STARS,
       earnedStars, spentStars,
@@ -460,7 +463,7 @@ function createStore({ file, now = () => Date.now() }) {
   }
 
   return {
-    file, trackCount: TRACKS.length,
+    file, trackCount: RANKED_TRACKS.length,
     register, login, authenticate, starsFor, priceOf, progress,
     submitScore, leaderboard, best, myRecords, unlockSkin,
     stats: () => ({ users: db.users.length, records: db.records.length }),
@@ -469,7 +472,7 @@ function createStore({ file, now = () => Date.now() }) {
 
 module.exports = {
   createStore, StoreError,
-  MODES, MODE_IDS, STAR_RULES, SKINS, TRACKS, TRACK_CATALOG, DEFAULT_TRACK, DEFAULT_MODE,
+  MODES, MODE_IDS, STAR_RULES, SKINS, TRACKS, RANKED_TRACKS, TRACK_CATALOG, DEFAULT_TRACK, DEFAULT_MODE,
   STARS_PER_MODE, MAX_STARS_PER_TRACK, TOTAL_STARS, LIMITS,
   starsForRule, pointsFor,
 };

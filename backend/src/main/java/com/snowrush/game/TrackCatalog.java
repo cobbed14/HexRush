@@ -21,6 +21,9 @@ public final class TrackCatalog {
     /** 展示顺序：01 极光回旋 → 05 流金沙海 → 06 无尽长空。 */
     public static final List<String> IDS = List.of("aurora", "magma", "neon", "cryo", "solar", "endless");
 
+    /** v11.1: 只有五条封闭环形赛道参与评星/时长排行；无尽公路是开放、无终点的体验图。 */
+    public static final List<String> RANKED_IDS = List.of("aurora", "magma", "neon", "cryo", "solar");
+
     public static final Map<String, TrackDef> TRACKS = buildTracks();
 
     private TrackCatalog() {}
@@ -32,7 +35,7 @@ public final class TrackCatalog {
         map.put("neon", new TrackDef("neon", "NEON METROPOLIS", "霓虹都会"));
         map.put("cryo", new TrackDef("cryo", "VERDANT MAW", "幽林秘境"));
         map.put("solar", new TrackDef("solar", "DUNE EMPIRE", "流金沙海"));
-        map.put("endless", new TrackDef("endless", "ENDLESS HORIZON", "无尽长空"));
+        map.put("endless", new TrackDef("endless", "ENDLESS HIGHWAY", "无尽公路"));
         return Collections.unmodifiableMap(map);
     }
 

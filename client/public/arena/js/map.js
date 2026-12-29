@@ -116,7 +116,8 @@ export class TrackMap {
   _routePath(ctx, layout) {
     ctx.beginPath();
     layout.path.forEach(([x, y], i) => { if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
-    ctx.closePath();
+    // v11.1: an open highway is drawn as a road disappearing at both ends, not a loop.
+    if (!(this.track && this.track.openRoad)) ctx.closePath();
   }
 
   _palette() {
@@ -404,9 +405,9 @@ export class TrackMap {
     });
 
     // START marker (cyan ring, S) and FINISH marker (gold diamond, F).
-    const start = [layout.project(track.start.x, track.start.z), 'S', '#65efff', track.start.label];
-    const finish = [layout.project(track.finish.x, track.finish.z), 'F', '#ffd36b', track.finish.label];
-    for (const [[x, y], letter, color, label] of [finish, start]) {
+    const start = track.start ? [layout.project(track.start.x, track.start.z), 'S', '#65efff', track.start.label] : null;
+    const finish = track.finish ? [layout.project(track.finish.x, track.finish.z), 'F', '#ffd36b', track.finish.label] : null;
+    for (const [[x, y], letter, color, label] of [finish, start].filter(Boolean)) {
       const r = hero ? 12 : 6.3;
       ctx.save();
       ctx.shadowColor = rgba(color, 0.9); ctx.shadowBlur = hero ? 14 : 8;

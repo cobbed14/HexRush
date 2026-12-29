@@ -36,6 +36,7 @@
   var pack = PACKS[trackId] || null;
   ns.id = trackId;
   ns.pack = pack;
+  ns.openRoad = !!(pack && pack.openRoad);
   ns.available = function () { return !!pack; };
   if (!pack) return;
 
@@ -74,11 +75,17 @@
     return {
       version: 8, name: p.name, subtitle: p.subtitle, source: 'track-packs',
       lapLength: p.lapLength, quality: 'pack', route: route, features: features,
+      openRoad: !!p.openRoad,
       shortcuts: [], gates: [{ s: p.start.station, r: 96, color: theme.primary }]
     };
   }
 
   function buildV7Data(p) {
+    if (p.openRoad) {
+      // No checkpoints/finish exist on the endless one-way highway.
+      return { version: 8, name: p.name, trackId: p.id, stationCount: 0,
+        start: p.start, finish: null, checkpoints: [], barriers: [], grid: p.grid, openRoad: true };
+    }
     return {
       version: 8, name: p.name, trackId: p.id, stationCount: p.checkpoints.length,
       start: p.start, finish: p.finish, checkpoints: p.checkpoints,
@@ -114,6 +121,9 @@
 
   function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
   function lerp(a, b, t) { return a + (b - a) * t; }
+  // Closed packs wrap their last centreline sample back to the first; the v11.1
+  // open highway clamps at its ends instead (no closing diagonal, no return leg).
+  function neighborIndex(i, d, count) { return ns.openRoad ? Math.max(0, Math.min(count - 1, i + d)) : (i + d + count) % count; }
   function hex(n) { return '#' + ('000000' + (Number(n) >>> 0).toString(16)).slice(-6); }
   function rgb(n) { return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 }; }
   function shade(n, f) {
@@ -953,12 +963,12 @@
    * ------------------------------------------------------------------ */
 
   function ribbonGeometry(route, offsetInner, offsetOuter, lift, texture, name) {
-    var N = route.length - 1, geo = new THREE.Geometry();
+    var N = ns.openRoad ? route.length : route.length - 1, geo = new THREE.Geometry();
     geo.faceVertexUvs = [[]];
     var v = 0, total = 0;
     var i;
     for (i = 0; i < N; i++) {
-      var prev = route[(i - 1 + N) % N], cur = route[i], next = route[(i + 1) % N];
+      var prev = route[neighborIndex(i, -1, N)], cur = route[i], next = route[neighborIndex(i, 1, N)];
       var tx = next[0] - prev[0], tz = next[1] - prev[1], tl = Math.sqrt(tx * tx + tz * tz) || 1;
       tx /= tl; tz /= tl;
       var rx = -tz, rz = tx; // right_of(tangent)
@@ -976,9 +986,10 @@
       cur._v = total / 62.0;
     }
     for (i = 0; i < N; i++) {
-      var j = (i + 1) % N;
+      if (ns.openRoad && i + 1 >= N) break;
+      var j = ns.openRoad ? i + 1 : (i + 1) % N;
       var a0 = i * 2, b0 = a0 + 1, a1 = j * 2, b1 = a1 + 1;
-      var v0 = route[i]._v, v1 = j === 0 ? total / 62.0 : route[j]._v;
+      var v0 = route[i]._v, v1 = ns.openRoad ? route[j]._v : (j === 0 ? total / 62.0 : route[j]._v);
       geo.faces.push(new THREE.Face3(a0, b0, b1)); geo.faces.push(new THREE.Face3(a0, b1, a1));
       geo.faceVertexUvs[0].push([new THREE.UV(0, v0), new THREE.UV(1, v0), new THREE.UV(1, v1)]);
       geo.faceVertexUvs[0].push([new THREE.UV(0, v0), new THREE.UV(1, v1), new THREE.UV(0, v1)]);
@@ -992,7 +1003,7 @@
 
   function buildDeck(route, offsetA, offsetB, lift, texture, name, sideChoice) {
     // General two-rail ribbon between lateral offsets offsetA and offsetB on the signed side.
-    var N = route.length - 1, geo = new THREE.Geometry();
+    var N = ns.openRoad ? route.length : route.length - 1, geo = new THREE.Geometry();
     geo.faceVertexUvs = [[]];
     var total = 0, vs = [];
     var i;
@@ -1001,7 +1012,7 @@
       vs.push(total / 62.0);
     }
     function pt(i, off) {
-      var prev = route[(i - 1 + N) % N], cur = route[i], next = route[(i + 1) % N];
+      var prev = route[neighborIndex(i, -1, N)], cur = route[i], next = route[neighborIndex(i, 1, N)];
       var tx = next[0] - prev[0], tz = next[1] - prev[1], tl = Math.sqrt(tx * tx + tz * tz) || 1;
       tx /= tl; tz /= tl;
       var rx = -tz * off, rz = tx * off;
@@ -1014,8 +1025,9 @@
       geo.vertices.push(new THREE.Vector3(p1.x, dy + lift, p1.z));
     }
     for (i = 0; i < N; i++) {
-      var j = (i + 1) % N, a0 = i * 2, b0 = a0 + 1, a1 = j * 2, b1 = a1 + 1;
-      var v0 = vs[i], v1 = j === 0 ? total / 62.0 : vs[j];
+      if (ns.openRoad && i + 1 >= N) break;
+      var j = ns.openRoad ? i + 1 : (i + 1) % N, a0 = i * 2, b0 = a0 + 1, a1 = j * 2, b1 = a1 + 1;
+      var v0 = vs[i], v1 = ns.openRoad ? vs[j] : (j === 0 ? total / 62.0 : vs[j]);
       geo.faces.push(new THREE.Face3(a0, b0, b1)); geo.faces.push(new THREE.Face3(a0, b1, a1));
       geo.faceVertexUvs[0].push([new THREE.UV(0, v0), new THREE.UV(1, v0), new THREE.UV(1, v1)]);
       geo.faceVertexUvs[0].push([new THREE.UV(0, v0), new THREE.UV(1, v1), new THREE.UV(0, v1)]);
@@ -1028,9 +1040,9 @@
   }
 
   function buildSkirts(route, halfEdge, depth, color) {
-    var N = route.length - 1, geo = new THREE.Geometry(), i;
+    var N = ns.openRoad ? route.length : route.length - 1, geo = new THREE.Geometry(), i;
     for (i = 0; i < N; i++) {
-      var prev = route[(i - 1 + N) % N], cur = route[i], next = route[(i + 1) % N];
+      var prev = route[neighborIndex(i, -1, N)], cur = route[i], next = route[neighborIndex(i, 1, N)];
       var tx = next[0] - prev[0], tz = next[1] - prev[1], tl = Math.sqrt(tx * tx + tz * tz) || 1;
       tx /= tl; tz /= tl;
       var rx = -tz, rz = tx;
@@ -1042,7 +1054,8 @@
       }
     }
     for (i = 0; i < N; i++) {
-      var j = (i + 1) % N, a = i * 4, b = j * 4;
+      if (ns.openRoad && i + 1 >= N) break;
+      var j = ns.openRoad ? i + 1 : (i + 1) % N, a = i * 4, b = j * 4;
       // side -1 wall then side +1 wall (double sided material covers winding).
       geo.faces.push(new THREE.Face3(a, a + 1, b + 1)); geo.faces.push(new THREE.Face3(a, b + 1, b));
       geo.faces.push(new THREE.Face3(a + 2, b + 2, b + 3)); geo.faces.push(new THREE.Face3(a + 2, b + 3, a + 3));
@@ -1074,7 +1087,7 @@
    * rising from the carved ground to the underside of the elevated deck.
    */
   function buildPiers(route, half, edge, color) {
-    var N = route.length - 1, group = new THREE.Object3D();
+    var N = ns.openRoad ? route.length : route.length - 1, group = new THREE.Object3D();
     group.name = 'trackpack:piers';
     var box = new THREE.CubeGeometry(1, 1, 1);
     var legMat = new THREE.MeshBasicMaterial({ color: shade(color, 1.35), fog: false });
@@ -1086,7 +1099,7 @@
       var base = ns.terrainHeight(cur[0], cur[1]) - 2.0;
       var depth = y - 9.0 - base;
       if (depth < 6) continue;
-      var prev = route[(i - 1 + N) % N], next = route[(i + 1) % N];
+      var prev = route[neighborIndex(i, -1, N)], next = route[neighborIndex(i, 1, N)];
       var tx = next[0] - prev[0], tz = next[1] - prev[1], tl = Math.sqrt(tx * tx + tz * tz) || 1;
       tx /= tl; tz /= tl;
       var rx = -tz, rz = tx, yaw = Math.atan2(tx, tz);
@@ -1370,7 +1383,7 @@
   /** Rolling themed terrain under the circuit (the stock Cityscape mesh is hidden). */
   ns.buildGround = function (env) {
     var worldScale = Math.max(1.0, Number(pack.worldSize) || 6000.0) / 6000.0;
-    var SPAN = 9800 * worldScale, SEG = 160;
+    var SPAN = 9800 * worldScale, SEG = Math.min(384, Math.round(160 * worldScale));
     var geo = new THREE.PlaneGeometry(SPAN, SPAN, SEG, SEG);
     for (var i = 0; i < geo.vertices.length; i++) {
       var v = geo.vertices[i];

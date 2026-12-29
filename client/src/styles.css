@@ -296,6 +296,14 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cyan); outl
 .hud-lap-count small { color: var(--muted); font-size: 13px; font-weight: 400; margin-left: 3px; }
 .hud-lap-count i { font-style: normal; }
 .hud-best { color: #9bbbd3; font-family: var(--font-mono); font-size: 9px; letter-spacing: 1px; white-space: nowrap; }
+/* v11.1 ENDLESS HIGHWAY: lap counter / minimap / item slot are replaced by a forward-only odometer. */
+.hud-road-odometer[hidden], .hud-layer.is-open-road .hud-lapbox, .hud-layer.is-open-road .hud-map, .hud-layer.is-open-road .hud-item { display: none !important; }
+.hud-road-odometer { position: absolute; top: 15px; right: 24px; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; min-width: 205px; padding: 8px 15px 8px 19px; border: 1px solid rgba(255, 200, 107, 0.42); border-right: 2px solid #ffc857; border-radius: 10px; background: linear-gradient(135deg, rgba(5, 17, 35, 0.84), rgba(36, 23, 22, 0.72)); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.3), inset 0 -2px 0 rgba(255, 200, 107, 0.32); backdrop-filter: blur(7px); text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); }
+.hud-road-odometer > span { color: #ffd27d; font: 700 9px var(--font-mono); letter-spacing: 1.7px; white-space: nowrap; }
+.hud-road-odometer b { color: #fff7e8; font-size: 27px; font-weight: 700; line-height: 1.08; letter-spacing: 1px; white-space: nowrap; }
+.hud-road-odometer b em { font-style: normal; font-variant-numeric: tabular-nums; }
+.hud-road-odometer b small { color: #ffd27d; font: 700 10px var(--font-mono); margin-left: 5px; letter-spacing: 1.4px; }
+.hud-road-odometer > i { color: #b9eaff; font: 600 9px var(--font-mono); font-style: normal; letter-spacing: 1.2px; white-space: nowrap; }
 .hud-cluster { position: absolute; top: 54px; left: 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: 330px; pointer-events: none; }
 .hud-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; border: 1px solid rgba(149, 206, 255, 0.22); border-radius: 7px; background: rgba(4, 14, 27, 0.72); color: #b9d4e8; font-size: 11px; letter-spacing: .5px; backdrop-filter: blur(5px); }
 .hud-chip.is-on { color: var(--mint); border-color: rgba(57, 243, 210, 0.34); }

@@ -234,7 +234,9 @@
 
   ns.build = function (env) {
     if (!env || !env.scene || !env.ctx || !env.shipControls) return null;
+    var openRoad = !!(typeof HEXRUSH_ACTIVE_TRACK !== 'undefined' && HEXRUSH_ACTIVE_TRACK && HEXRUSH_ACTIVE_TRACK.openRoad);
     var state = {
+      openRoad: openRoad,
       scene: env.scene, ctx: env.ctx, ship: env.shipControls, route: env.route || (typeof HEXRUSH_CIRCUIT !== 'undefined' && HEXRUSH_CIRCUIT ? HEXRUSH_CIRCUIT.route : null),
       geos: {}, materials: {}, boxes: [], traps: {}, projectiles: [], bubble: null,
       clock: 0, active: false, online: false, rng: mulberry32(1), ghostPenalty: null,
@@ -242,7 +244,9 @@
       singleRivals: [], prevRivalProgress: {}, localProgress: 0, localRank: 1, racerCount: 1, nextTrapId: 1,
       stats: { pickups: 0, uses: 0, hits: 0, blocked: 0, missiles: 0, mines: 0, nitros: 0, shields: 0 }
     };
-    try { buildBoxes(state); } catch (e) { state.boxes = []; }
+    // v11.1: the open endless highway is a pure cruise — no item roulette, AI
+    // ghosts or cyclic progress. Starstream strips + MAGLEAP are its gameplay.
+    if (!openRoad) { try { buildBoxes(state); } catch (e) { state.boxes = []; } }
     try { buildBubble(state); } catch (e2) { state.bubble = null; }
     return state;
   };
@@ -261,6 +265,11 @@
 
   ns.reset = function (state, options) {
     if (!state) return;
+    if (state.openRoad) {
+      state.active = false; state.online = false; state.inventory = null; state.pickups = 0; state.uses = 0;
+      state.notice = ''; state.noticeSeq = 0; state.stats = { pickups: 0, uses: 0, hits: 0, blocked: 0, missiles: 0, mines: 0, nitros: 0, shields: 0 };
+      return;
+    }
     var opt = options || {};
     state.active = true;
     state.online = !!opt.online;

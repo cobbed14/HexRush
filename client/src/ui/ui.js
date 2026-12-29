@@ -298,6 +298,7 @@ export class UI {
     const pilotName = escapeHtml(user?.nickname || user?.username || 'PILOT');
     const avatar = escapeHtml(String(user?.nickname || user?.username || 'P').slice(0, 1).toUpperCase());
     const activeTrack = tracks.find((t) => t.id === trackId) || tracks[0] || { id: 'aurora', order: 1, name: 'AURORA VERTIGO', nameZh: '极光回旋', subtitle: '初代经典 · 极光回旋深空天轨（原版）', tagline: 'v7 原始赛道原样还原：32.1 km 旧地形、两座琥珀分流岛与四段原版 MAGLEAP 飞坡。', accent: '#37e6ff', lapKm: 32.1, lapSec: 95.3, jumps: 4, arrows: 0, mechanicId: 'classic_sector', mechanicZh: '初代回旋', mechanicEn: 'AURORA VERTIGO', mechanicDesc: '原始极光回旋原样运行：旧地形、原始出生点、三处检查点、两座分流岛与四段原版 MAGLEAP 飞坡，不叠加任何新版道具。' };
+    const openRoad = !!activeTrack.openRoad;
     const trackButtons = tracks.length ? `
       <div class="track-picker" role="radiogroup" aria-label="选择赛道">
         ${tracks.map((t) => `
@@ -305,7 +306,7 @@ export class UI {
             <span class="track-option-no">0${Number(t.order) || 1}</span>
             <b>${escapeHtml(t.name)}</b>
             <span class="track-option-zh">${escapeHtml(t.nameZh || '')}</span>
-            <small>${Number(t.lapKm || 0).toFixed(1)} km · 约 ${Math.floor(Number(t.lapSec || 0) / 60)}:${String(Math.round(Number(t.lapSec || 0)) % 60).padStart(2, '0')} · ${Number(t.jumps) || 4} 飞跃</small>
+            ${t.openRoad ? `<small>∞ km · 无终点 · 每周期 ${Number(t.jumps) || 2} 飞跃</small>` : `<small>${Number(t.lapKm || 0).toFixed(1)} km · 约 ${Math.floor(Number(t.lapSec || 0) / 60)}:${String(Math.round(Number(t.lapSec || 0)) % 60).padStart(2, '0')} · ${Number(t.jumps) || 4} 飞跃</small>`}
             ${t.mechanicZh ? `<em class="track-option-mech">${escapeHtml(t.mechanicZh)}${t.mechanicEn ? ` · ${escapeHtml(t.mechanicEn)}` : ''}</em>` : ''}
             ${t.armorBonusPct ? `<span class="track-option-armor">护甲容量 +${Number(t.armorBonusPct)}%</span>` : ''}
           </button>`).join('')}
@@ -333,13 +334,13 @@ export class UI {
         : '';
       return `
         <button class="mode-card" data-mode="${key}" type="button" style="--accent:${m.accent}">
-          <div class="mode-head"><span class="mode-index">0${i + 1} / ${escapeHtml(m.code)}</span><span class="mode-laps">${m.laps} LAP${m.laps > 1 ? 'S' : ''}</span></div>
-          <h2>${escapeHtml(m.label)}</h2>
-          <span class="mode-en">${escapeHtml(m.en)} · ${escapeHtml(m.tune)}</span>
-          <p class="mode-desc">${escapeHtml(m.desc)}</p>
-          <div class="mode-ach"><span class="mode-stars" aria-label="${escapeHtml(activeTrack.nameZh || activeTrack.name)} ${escapeHtml(m.label)} 当前成就 ${stars} / 3 星">${starGlyphs(stars)}</span><small>${rule || '完赛后按用时结算 0–3 星'}</small></div>
+          <div class="mode-head"><span class="mode-index">0${i + 1} / ${openRoad ? 'HIGHWAY' : escapeHtml(m.code)}</span><span class="mode-laps">${openRoad ? '∞ ENDLESS' : `${m.laps} LAP${m.laps > 1 ? 'S' : ''}`}</span></div>
+          <h2>${openRoad ? '无尽巡航' : escapeHtml(m.label)}</h2>
+          <span class="mode-en">${openRoad ? 'ENDLESS CRUISE · NO FINISH · NO LAPS' : `${escapeHtml(m.en)} · ${escapeHtml(m.tune)}`}</span>
+          <p class="mode-desc">${openRoad ? '在这张图上，发车即出发：没有圈数、没有终点、不结算星星。沿朝霞公路一直向前，经过缓弯与轻坡，循环遇见星流加速带和可选飞跃；护甲容量强化30%。可以选择任意入口，都会进入同一条无尽头公路。' : escapeHtml(m.desc)}</p>
+          <div class="mode-ach">${openRoad ? '<span class="mode-stars" aria-label="无尽公路不计星">∞</span><small>无终点单向巡航 · 不计圈 · 不结算星星</small>' : `<span class="mode-stars" aria-label="${escapeHtml(activeTrack.nameZh || activeTrack.name)} ${escapeHtml(m.label)} 当前成就 ${stars} / 3 星">${starGlyphs(stars)}</span><small>${rule || '完赛后按用时结算 0–3 星'}</small>`}</div>
           <div class="mode-foot">
-            <span class="mode-best"><span>${escapeHtml(activeTrack.nameZh || activeTrack.name)} 个人最佳总用时</span><b>${best != null ? formatTime(best) : '--:--.---'}</b></span>
+            <span class="mode-best"><span>${openRoad ? '无尽公路 · 向前里程永不清零' : `${escapeHtml(activeTrack.nameZh || activeTrack.name)} 个人最佳总用时`}</span><b>${openRoad ? '∞ KM' : (best != null ? formatTime(best) : '--:--.---')}</b></span>
             <span class="mode-go">发车 <i>→</i></span>
           </div>
         </button>`;
@@ -439,7 +440,7 @@ export class UI {
           <div>
             <p class="section-kicker">CHOOSE YOUR RACE FORMAT // ${escapeHtml(activeTrack.name)}</p>
             <h1>选择赛制，踩下推进器。</h1>
-            <p>六条赛道，三种赛制：1 号原版 AURORA VERTIGO 极光回旋；2 号 CINDER CALDERA 赤焰火山与 4 号 VERDANT MAW 幽林秘境为固定种子随机环道；3 号 NEON METROPOLIS 霓虹都会与 5 号 DUNE EMPIRE 流金沙海为对称布局；<b>6 号 ENDLESS HORIZON 无尽长空</b>是全新的 131.4 km 耐力天路——十二段超长星轨以大半径回旋相连，全线 24 条星流加速带、12 座 MAGLEAP 飞跃，本图护甲容量提升 30%。当前赛道：<b>${escapeHtml(activeTrack.name)} · ${escapeHtml(activeTrack.nameZh || '')}</b>${activeTrack.mechanicZh ? `（机制：${escapeHtml(activeTrack.mechanicZh)}${activeTrack.mechanicEn ? ' · ' + escapeHtml(activeTrack.mechanicEn) : ''}）` : ''}。${escapeHtml(activeTrack.tagline || '')} 每条赛道的三种赛制各自按完赛总用时评定 0–3 星（每赛道满星 9★，六条赛道共 54★），积攒星星可在选船坞兑换新飞艇（Feisar 免费，其余 4 / 8 / 13 / 19 ★ 逐艘递增）。三种赛制的排行榜按赛道独立统计，均按完赛总用时从短到长排名。驾驶物理与手机手柄输入全赛道共用；无尽长空只额外强化护甲。</p>
+            <p>五条环形赛道 + 一条不回头。1–5 号仍可刷新圈速与星星：<b>1 号 AURORA VERTIGO</b> 原版极光回旋、2 号 CINDER CALDERA 赤焰火山、3 号 NEON METROPOLIS 霓虹都会、4 号 VERDANT MAW 幽林秘境、5 号 DUNE EMPIRE 流金沙海。<b>6 号 ENDLESS HIGHWAY 无尽公路</b>完全不同：它不是环道，没有回程、没有终点线、没有圈数，只有一条朝霞下始终向 +Z 延伸的长途公路，缓缓左右摆动、轻轻起伏，每个 11.2 km 周期有 4 条星流加速带和 2 座可选 MAGLEAP 飞坡，路继续向前、里程继续累加，可以一直开下去。当前：<b>${escapeHtml(activeTrack.name)} · ${escapeHtml(activeTrack.nameZh || '')}</b>${activeTrack.mechanicZh ? `（${escapeHtml(activeTrack.mechanicZh)} · ${escapeHtml(activeTrack.mechanicEn || '')}）` : ''}。${escapeHtml(activeTrack.tagline || '')} 五条环形赛道各 9★ 共 45★ 可产出；无尽公路是无终点的体验模式，不计圈、不结算星星与时长榜。驾驶物理与手机手柄输入全赛道共用；无尽公路仅额外强化护甲容量。</p>
           </div>
           <div class="track-tag" style="--accent:${escapeHtml(activeTrack.accent)}"><b>TRACK 0${Number(activeTrack.order) || 1} · ${escapeHtml(activeTrack.name)}</b><span>${escapeHtml(activeTrack.nameZh || '')} · ${escapeHtml(activeTrack.subtitle || '')}</span>${activeTrack.mechanicZh ? `<em>机制 · ${escapeHtml(activeTrack.mechanicZh)}</em>` : ''}</div>
         </section>
@@ -455,7 +456,7 @@ export class UI {
         <section class="boards-grid" id="boardsGrid" aria-label="该赛道各赛制排行榜">${boardsFor(initialBoardTrack)}</section>
         <footer class="lobby-foot">
           <span>HEXRUSH · 课程演示项目 · 引擎：HexGL by Thibaut “BKcore” Despoulain</span>
-          <span id="lobby-build">${tracks.length || 6} TRACKS · 3 FORMATS · ${(tracks.length || 6) * 9} STARS · PC + GYRO PHONE</span>
+          <span id="lobby-build">${tracks.length || 6} TRACKS · ${tracks.filter((t) => !t.openRoad).length || 5} RANKED · ${(tracks.filter((t) => !t.openRoad).length || 5) * 9} STARS · PC + GYRO PHONE</span>
         </footer>
       </div>`);
     this.screenRoot.querySelectorAll('[data-mode]').forEach((el) => {
@@ -545,7 +546,7 @@ export class UI {
           <div class="rule-row"><b>极光回旋规则</b><span>倒计时结束计时开始。驶过蓝色氮气带会获得短时加速；三圈赛以冲过终点线的总用时排名。赛道新增霜冠天脊、极光山脊、霓虹低槽三处大落差与四条窄口近道，入口呈锐角，建议刹车或漂移切入。</span></div>
           <div class="rule-row"><b>三种赛制</b><span>单圈冲刺：1 圈新秀调校。三圈正赛：3 圈新秀调校。极速大奖赛：3 圈专业调校，更高极速与更灵敏转向。</span></div>
           <div class="rule-row"><b>成就星星与兑换</b><span>每条赛道的单圈冲刺 / 三圈正赛 / 极速大奖赛各自按完赛总用时评 0–3 星（用时不超过对应档位即得该档），每赛道满星 9★，六条赛道合计 54★。星星可在大厅选船坞兑换飞艇：Feisar 免费，Overtone 4★、X-Star 8★、Fighter 13★、Ship 03 19★。排行榜同样按（赛道, 赛制）独立统计，先选地图再查看三种赛制各自按用时从短到长的排名。</span></div>
-          <div class="rule-row"><b>无尽长空 · 耐力规则</b><span>6 号地图一圈约 131.4 km：十二段长直道与大半径回旋，没有直角急折。星流加速带提供 +0.9 档超频，十二座 MAGLEAP 飞坡仍可冲坡或走两侧绕行；本图座驾护甲容量 ×1.3（+30%）。车辆基础操控与所有手机手柄输入均不分地图、不做改动。</span></div>
+          <div class="rule-row"><b>无尽公路 · 单向巡航规则</b><span>6 号地图不是环形跑道：始终沿道路向前，没有回程与终点，不计圈、不刷星、不进时长排行榜，可以一直开。缓弯会自然左右摆动，每个 11.2 km 周期有 2 座可选 MAGLEAP 飞坡和 4 条星流加速带（+0.9 档、约 1.2 秒）；经过远点后前方是同一条公路的继续，里程与计时不会回退。本图座驾护甲容量 ×1.3（+30%）。车辆基础操控与所有手机手柄输入不分地图、不做改动。</span></div>
         </div>
         <div class="modal-actions"><button class="hr-btn primary" id="rules-close" type="button">明白，准备发车</button></div>
       </div>`);
@@ -683,16 +684,17 @@ export class UI {
 
   // ------------------------------ 竞速 HUD ------------------------------
   showHUD(mode, ship = null, trackId = 'aurora') {
+    const openRoad = String(trackId || '').toLowerCase() === 'endless';
     const shipPill = ship
       ? `<span class="hud-ship-pill" style="--ship-accent:${ship.accent}">座驾 · ${escapeHtml(ship.name)}</span>`
       : '';
     const trackPill = `<span class="hud-track-pill" id="hud-track-pill" style="--track-accent:#5ce8ff">赛道 · <b id="hud-track-name">${escapeHtml(String(trackId || 'aurora').toUpperCase())}</b><i id="hud-track-mech"></i></span>`;
     this.showScreen(`
-      <div class="hud-layer">
+      <div class="hud-layer${openRoad ? ' is-open-road' : ''}">
         <span class="hud-corner tl"></span><span class="hud-corner tr"></span><span class="hud-corner bl"></span><span class="hud-corner br"></span>
         <div class="hud-brandline">
           <span class="hud-logo">HEX<em>RUSH</em></span>
-          <span class="hud-mode-pill" style="--accent:${mode.accent}"><i></i>${escapeHtml(mode.label)} · ${mode.laps} 圈</span>
+          <span class="hud-mode-pill" id="hud-mode-pill" style="--accent:${mode.accent}"><i></i>${openRoad ? '无尽公路 · ∞ 无终点' : `${escapeHtml(mode.label)} · ${mode.laps} 圈`}</span>
           ${trackPill}
           ${shipPill}
         </div>
@@ -703,6 +705,11 @@ export class UI {
         <div class="hud-lapbox">
           <div class="hud-lap-count"><span>LAP</span><b class="hr-mono"><em id="hud-lap">1</em><small>/<i id="hud-lap-total">${mode.laps}</i></small></b></div>
           <span class="hud-best" id="hud-best-lap">BEST --:--.---</span>
+        </div>
+        <div class="hud-road-odometer" id="hud-road-distance"${openRoad ? '' : ' hidden'}>
+          <span>FORWARD DISTANCE · 向前里程</span>
+          <b><em id="hud-road-km">0.000</em><small>KM</small></b>
+          <i>∞ 无终点 · 一直向前</i>
         </div>
         <div class="hud-cluster">
           <span class="hud-chip is-off" id="hud-link">键盘模式 · 手机未连接</span>
@@ -722,12 +729,13 @@ export class UI {
           <ul class="hud-map-legend" id="hud-map-legend"></ul>
         </aside>
         <button class="hud-item" id="hud-item" type="button" aria-label="使用道具"><span class="hud-item-kicker">ITEM · F</span><b id="hud-item-name">道具</b><small id="hud-item-desc">撞发光道具箱拾取</small></button>
-        <p class="hud-help"><b>W/↑</b> 推进　<b>S/↓</b> 刹车　<b>A/D</b> 转向　<b>Space</b> 漂移　<b>Q/E</b> 空气制动　<b>F</b> 道具<br>手机：陀螺仪倾斜转向 · 按住「漂移」/ 推进 / 刹车 · 顶栏「道具」键释放</p>
+        <p class="hud-help"><b>W/↑</b> 推进　<b>S/↓</b> 刹车　<b>A/D</b> 转向　<b>Space</b> 漂移　<b>Q/E</b> 空气制动${openRoad ? '　<b>冲过加速带 / 飞跃星闸</b>' : '　<b>F</b> 道具'}<br>${openRoad ? '手机：陀螺仪倾斜转向 · 按住「推进」/ 刹车 / 漂移 · 顶栏「道具」键不参与本模式' : '手机：陀螺仪倾斜转向 · 按住「漂移」/ 推进 / 刹车 · 顶栏「道具」键释放'}</p>
       </div>`, { hud: true });
     this.hud = {
       link: this.screenRoot.querySelector('#hud-link'),
       pause: this.screenRoot.querySelector('#hud-pause'),
       time: this.screenRoot.querySelector('#hud-time'),
+      roadKm: this.screenRoot.querySelector('#hud-road-km'),
       lap: this.screenRoot.querySelector('#hud-lap'),
       lapTotal: this.screenRoot.querySelector('#hud-lap-total'),
       best: this.screenRoot.querySelector('#hud-best-lap'),
@@ -835,9 +843,16 @@ export class UI {
     if (!this.hud) return;
     if (telemetry && telemetry.phase !== 'idle') {
       this.hud.time.textContent = formatTime(Number(telemetry.timeMs) || 0);
+      if (telemetry.openRoad && telemetry.openRoad.enabled) {
+        const km = Number(telemetry.openRoad.distanceKm) || 0;
+        if (this.hud.roadKm) this.hud.roadKm.textContent = km.toFixed(3);
+        if (this.hud.best) this.hud.best.textContent = `FORWARD ONLY · 周期 ${Number(telemetry.openRoad.wraps) || 0}`;
+      }
       this.hud.lap.textContent = String(telemetry.lap || 1);
       this.hud.lapTotal.textContent = String(telemetry.maxLaps || this.hud.lapTotal.textContent);
-      this.hud.best.textContent = `BEST ${telemetry.bestLapMs ? formatTime(telemetry.bestLapMs) : '--:--.---'}`;
+      if (!(telemetry.openRoad && telemetry.openRoad.enabled)) {
+        this.hud.best.textContent = `BEST ${telemetry.bestLapMs ? formatTime(telemetry.bestLapMs) : '--:--.---'}`;
+      }
       const charging = !!telemetry.drifting;
       const charge = Math.max(0, Math.min(1, Number(telemetry.driftCharge) || 0));
       this.hud.drift.classList.toggle('is-active', charging);
