@@ -427,6 +427,12 @@
       engine.paused = false;
       engine._pausedAt = 0;
       engine.tweakShipControls();
+      // v11: optional per-track modifiers are applied before reset() so the ship
+      // refills to its full (possibly enlarged) armor capacity. ENDLESS HORIZON
+      // sets maxShield only; generic handling remains from tweakShipControls().
+      if (bkcore.hexgl.hexrushTrackPack && typeof bkcore.hexgl.hexrushTrackPack.applyTrackPhysics === 'function') {
+        bkcore.hexgl.hexrushTrackPack.applyTrackPhysics(ship);
+      }
       audioPause(false);
       ended = false;
       // v7 online starting grid: two columns, staggered rows. Each phone uses
@@ -599,6 +605,7 @@
         lapTimesMs: g ? g.lapTimes.slice() : [],
         speed: ship ? ship.getRealSpeed(100) : 0,
         shield: ship ? ship.getShield(100) : 100,
+        armor: ship ? { maxShield: ship.maxShield, shieldPoints: ship.shield, bonusPct: Math.round((ship.maxShield - 1) * 100) } : null,
         checkpoint: g && g._hrSectors ? g._hrSectors.current().nextCheckpoint : 0,
         checkpointsTotal: (typeof HEXRUSH_CIRCUIT_V7 !== 'undefined' && HEXRUSH_CIRCUIT_V7) ? HEXRUSH_CIRCUIT_V7.checkpoints.length : 0,
         lapsCompleted: g && g._hrSectors ? g._hrSectors.current().lapsCompleted : 0,

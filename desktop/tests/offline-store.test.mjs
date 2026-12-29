@@ -41,29 +41,29 @@ test('注册/登录：校验与密码哈希，响应结构与后端 AuthControll
   assert.ok(!raw.includes('secret1'), '档案里不得明文保存密码');
 });
 
-test('飞艇与星星总产出：五赛道 45★、固定递增定价、新账号 0★ 只拥有免费 Feisar', () => {
+test('飞艇与星星总产出：六赛道 54★、固定递增定价、新账号 0★ 只拥有免费 Feisar', () => {
   const store = createStore({ file: tmpFile(), trackCount: 1 });
-  assert.deepEqual(TRACKS, ['aurora', 'magma', 'neon', 'cryo', 'solar']);
+  assert.deepEqual(TRACKS, ['aurora', 'magma', 'neon', 'cryo', 'solar', 'endless']);
   assert.deepEqual(TRACK_CATALOG.map((t) => t.id), TRACKS);
   assert.deepEqual(SKINS.map((s) => [s.id, s.price]), [
     ['feisar', 0], ['overtone', 4], ['xstarfighter', 8], ['fighter', 13], ['ship03', 19],
   ]);
   const prices = SKINS.map((s) => s.price);
   for (let i = 1; i < prices.length; i++) assert.ok(prices[i] > prices[i - 1], '定价逐艘严格递增');
-  assert.equal(prices.reduce((a, b) => a + b, 0), 44, '收费飞艇合计 44★，留 1★ 余量');
+  assert.equal(prices.reduce((a, b) => a + b, 0), 44, '收费飞艇合计 44★，留 10★ 余量');
 
   const { user, token } = store.register('pilot_a', 'secret1');
   assert.ok(token);
   const prog = store.progress(user.id);
   // trackCount 参数仅为兼容保留，不再影响产出与定价
-  assert.equal(prog.trackCount, 5);
-  assert.equal(prog.totalStars, 45);
+  assert.equal(prog.trackCount, 6);
+  assert.equal(prog.totalStars, 54);
   assert.equal(prog.maxStarsPerTrack, 9);
   assert.equal(prog.earnedStars, 0);
   assert.equal(prog.balanceStars, 0);
-  assert.equal(prog.tracks.length, 5);
+  assert.equal(prog.tracks.length, 6);
   assert.deepEqual(prog.tracks.map((t) => t.track), TRACKS);
-  assert.equal(prog.modes.length, 15);
+  assert.equal(prog.modes.length, 18);
   for (const track of prog.tracks) {
     assert.equal(track.maxStars, 9);
     assert.equal(track.earnedStars, 0);
@@ -85,7 +85,7 @@ test('飞艇与星星总产出：五赛道 45★、固定递增定价、新账�
 
   const scaled = createStore({ file: tmpFile('scaled.json'), trackCount: 5 });
   assert.equal(scaled.priceOf('ship03'), 19);
-  assert.equal(scaled.progress(user.id).totalStars, 45);
+  assert.equal(scaled.progress(user.id).totalStars, 54);
 
   // 0★ 时兑换：免费 400 / 余额不足 400 / 未知 404
   assert.throws(() => store.unlockSkin(user.id, 'feisar'), (e) => e.status === 400 && /免费/.test(e.message));
@@ -146,7 +146,7 @@ test('星星兑换飞艇：累计星星解锁、扣减余额、重复/不足拒�
   assert.deepEqual(after.skins.filter((s) => s.owned).map((s) => s.id), ['feisar', 'overtone', 'xstarfighter']);
 });
 
-test('星级阈值按 5 赛道 × 3 赛制与后端 STAR_RULES 完全一致（边界值）', () => {
+test('星级阈值按 6 赛道 × 3 赛制与后端 STAR_RULES 完全一致（边界值）', () => {
   const store = createStore({ file: tmpFile() });
   // aurora 保留 v7.2 原始阈值
   assert.deepEqual(STAR_RULES.aurora.sprint, { oneStarMs: 115_000, twoStarMs: 100_000, threeStarMs: 91_000 });
@@ -169,6 +169,11 @@ test('星级阈值按 5 赛道 × 3 赛制与后端 STAR_RULES 完全一致（�
   // 非 aurora 赛道锚点（与 AchievementService 一致）
   assert.deepEqual(STAR_RULES.neon.sprint, { oneStarMs: 132_000, twoStarMs: 115_000, threeStarMs: 104_000 });
   assert.deepEqual(STAR_RULES.solar.grandprix, { oneStarMs: 300_000, twoStarMs: 262_000, threeStarMs: 237_000 });
+  assert.deepEqual(STAR_RULES.endless.sprint, { oneStarMs: 600_000, twoStarMs: 480_000, threeStarMs: 420_000 });
+  assert.equal(store.starsFor('endless', 'sprint', 419_000), 3);
+  assert.equal(store.starsFor('endless', 'sprint', 479_000), 2);
+  assert.equal(store.starsFor('endless', 'sprint', 599_000), 1);
+  assert.equal(store.starsFor('endless', 'sprint', 600_001), 0);
   assert.equal(store.starsFor('neon', 'sprint', 103_000), 3);
   assert.equal(store.starsFor('neon', 'sprint', 110_000), 2);
   assert.equal(store.starsFor('solar', 'sprint', 80_000), 3);

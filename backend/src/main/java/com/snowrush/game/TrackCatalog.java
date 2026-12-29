@@ -9,7 +9,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * 五条赛道的稳定 id 与显示名（与 client/src/config.js TRACKS、arena-tracks.json 同源）。
+ * 六条赛道的稳定 id 与显示名（与 client/src/config.js TRACKS、arena-tracks.json 同源）。
  * 成绩、个人最佳、排行榜与成就星星都以 track + mode 为维度。
  */
 public final class TrackCatalog {
@@ -18,8 +18,8 @@ public final class TrackCatalog {
 
     public static final String DEFAULT_TRACK = "aurora";
 
-    /** 展示顺序：01 极光回旋 → 05 流金沙海。 */
-    public static final List<String> IDS = List.of("aurora", "magma", "neon", "cryo", "solar");
+    /** 展示顺序：01 极光回旋 → 05 流金沙海 → 06 无尽长空。 */
+    public static final List<String> IDS = List.of("aurora", "magma", "neon", "cryo", "solar", "endless");
 
     public static final Map<String, TrackDef> TRACKS = buildTracks();
 
@@ -32,6 +32,7 @@ public final class TrackCatalog {
         map.put("neon", new TrackDef("neon", "NEON METROPOLIS", "霓虹都会"));
         map.put("cryo", new TrackDef("cryo", "VERDANT MAW", "幽林秘境"));
         map.put("solar", new TrackDef("solar", "DUNE EMPIRE", "流金沙海"));
+        map.put("endless", new TrackDef("endless", "ENDLESS HORIZON", "无尽长空"));
         return Collections.unmodifiableMap(map);
     }
 

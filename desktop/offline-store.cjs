@@ -2,9 +2,9 @@
 
 // HexRush 独立离线版 · 本地档案与业务规则（v9.1：星星与排行榜按「赛道 × 赛制」隔离）。
 // 规则与后端 Java 实现保持一致：
-//   backend/src/main/java/com/snowrush/game/AchievementService.java（5 赛道 × 3 赛制星级阈值、飞艇固定定价）
+//   backend/src/main/java/com/snowrush/game/AchievementService.java（6 赛道 × 3 赛制星级阈值、飞艇固定定价）
 //   backend/src/main/java/com/snowrush/game/GameService.java（成绩校验、积分、按赛道分隔的排行）
-//   backend/src/main/java/com/snowrush/game/TrackCatalog.java（五条赛道 id 与显示名）
+//   backend/src/main/java/com/snowrush/game/TrackCatalog.java（六条赛道 id 与显示名）
 // 独立离线版与在线/网页版规则一致：新账号只拥有免费 Feisar，其余飞艇须用成就星星兑换（★ 4/8/13/19）。
 // 星级评定、个人最佳、本地排行榜与兑换记录均落在本地档案（purchases），离线重启后保留。
 
@@ -20,18 +20,19 @@ const MODES = Object.freeze({
 const MODE_IDS = Object.freeze(Object.keys(MODES));
 const DEFAULT_MODE = 'circuit';
 
-// 五条赛道（顺序与 TrackCatalog.IDS / client/src/config.js TRACKS 一致）。
+// 六条赛道（顺序与 TrackCatalog.IDS / client/src/config.js TRACKS 一致）。
 const TRACK_CATALOG = Object.freeze([
   Object.freeze({ id: 'aurora', name: 'AURORA VERTIGO', nameZh: '极光回旋' }),
   Object.freeze({ id: 'magma', name: 'CINDER CALDERA', nameZh: '赤焰火山' }),
   Object.freeze({ id: 'neon', name: 'NEON METROPOLIS', nameZh: '霓虹都会' }),
   Object.freeze({ id: 'cryo', name: 'VERDANT MAW', nameZh: '幽林秘境' }),
   Object.freeze({ id: 'solar', name: 'DUNE EMPIRE', nameZh: '流金沙海' }),
+  Object.freeze({ id: 'endless', name: 'ENDLESS HORIZON', nameZh: '无尽长空' }),
 ]);
 const TRACKS = Object.freeze(TRACK_CATALOG.map((t) => t.id));
 const DEFAULT_TRACK = 'aurora';
 
-// 参数顺序对应 1★ / 2★ / 3★ 阈值（毫秒）。与 AchievementService.STAR_RULES 完全一致（5 赛道 × 3 赛制）。
+// 参数顺序对应 1★ / 2★ / 3★ 阈值（毫秒）。与 AchievementService.STAR_RULES 完全一致（6 赛道 × 3 赛制）。
 function rule(oneStarMs, twoStarMs, threeStarMs) {
   return Object.freeze({ oneStarMs, twoStarMs, threeStarMs });
 }
@@ -61,9 +62,16 @@ const STAR_RULES = Object.freeze({
     circuit: rule(308_000, 266_000, 241_000),
     grandprix: rule(300_000, 262_000, 237_000),
   }),
+  // v11 ENDLESS HORIZON：131.4 km / 预计 6:05 的耐力天路。给坚持完赛的车手更宽裕的档位；
+  // 单圈冲刺约相当于 10:00 / 8:00 / 7:00，三圈模式约 30 / 24 / 21 分钟量级。
+  endless: Object.freeze({
+    sprint: rule(600_000, 480_000, 420_000),
+    circuit: rule(1_800_000, 1_440_000, 1_260_000),
+    grandprix: rule(1_740_000, 1_380_000, 1_200_000),
+  }),
 });
 
-// 飞艇固定定价（★）：0 / 4 / 8 / 13 / 19，逐艘严格递增，合计 44 / 45 总产出。
+// 飞艇固定定价（★）：0 / 4 / 8 / 13 / 19，逐艘严格递增，合计 44 / 54 总产出。
 // 顺序与 client/src/ship-catalog.js 的 SHIPS 保持一致。
 const SKINS = Object.freeze([
   Object.freeze({ id: 'feisar', name: 'Feisar', price: 0 }),
@@ -74,7 +82,7 @@ const SKINS = Object.freeze([
 ]);
 const STARS_PER_MODE = 3;
 const MAX_STARS_PER_TRACK = 3 * STARS_PER_MODE; // 9
-const TOTAL_STARS = TRACKS.length * MAX_STARS_PER_TRACK; // 45
+const TOTAL_STARS = TRACKS.length * MAX_STARS_PER_TRACK; // 54（6 条赛道 × 9 星）
 const LIMITS = Object.freeze({ MIN_TOTAL_MS: 5_000, MAX_TOTAL_MS: 3_600_000, MIN_LAP_MS: 2_000, MAX_BOOST_COUNT: 10_000, MAX_COLLISIONS: 100_000, MAX_SPEED_KPH: 2_000 });
 
 class StoreError extends Error {

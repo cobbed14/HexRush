@@ -1,5 +1,5 @@
 /*
- * HexRush v8 · FIVE FUTURE CIRCUITS — runtime track pack.
+ * HexRush v8/v11 · FUTURE CIRCUITS + ENDLESS HORIZON — runtime track pack.
  *
  * Loaded after the legacy aurora data scripts and BEFORE jumps/runway/
  * roadworks/sectors/arena. It selects one of five offline-baked packs
@@ -17,7 +17,7 @@
   var hexgl = bk.hexgl = bk.hexgl || {};
   var ns = hexgl.hexrushTrackPack = {};
   var PACKS = root.HEXRUSH_TRACK_PACKS || {};
-  var ORDER = ['aurora', 'magma', 'neon', 'cryo', 'solar'];
+  var ORDER = ['aurora', 'magma', 'neon', 'cryo', 'solar', 'endless'];
   var TAU = Math.PI * 2;
   var RING_WIDTH = 9.0;
 
@@ -370,6 +370,31 @@
         g.fillStyle = rgba(i % 3 ? th.accent : th.warn, 0.5 + rnd() * 0.4);
         g.beginPath(); g.arc(rnd() * W, rnd() * H, 1 + rnd() * 2.2, 0, TAU); g.fill();
       }
+    } else if (th.pattern === 'horizon') {
+      // v11 ENDLESS HORIZON: astral cartography printed across the starway —
+      // long lane traces, minute range ticks and a warm dawn glint near both edges.
+      for (i = 0; i < 5; i++) {
+        g.strokeStyle = rgba(i === 2 ? th.roadLine : th.accent, i === 2 ? 0.10 : 0.055);
+        g.lineWidth = i === 2 ? 2.0 : 1.0;
+        g.beginPath(); g.moveTo(W * (0.16 + i * 0.17), 0); g.lineTo(W * (0.16 + i * 0.17), H); g.stroke();
+      }
+      for (i = 0; i < 32; i++) {
+        var hy = i * H / 32;
+        g.strokeStyle = rgba(i % 4 === 0 ? th.secondary : th.primary, i % 4 === 0 ? 0.22 : 0.10);
+        g.lineWidth = i % 4 === 0 ? 1.6 : 1.0;
+        g.beginPath(); g.moveTo(42, hy); g.lineTo(i % 4 === 0 ? 118 : 84, hy); g.lineTo(i % 4 === 0 ? 118 : 84, hy + (i % 4 === 0 ? 7 : 3)); g.stroke();
+        g.beginPath(); g.moveTo(W - 42, hy + H / 64); g.lineTo(i % 4 === 0 ? W - 118 : W - 84, hy + H / 64); g.stroke();
+      }
+      for (i = 0; i < 54; i++) {
+        var hxp = 54 + rnd() * (W - 108), hyp = rnd() * H, hr = 0.8 + rnd() * 1.8;
+        g.fillStyle = rgba(i % 4 === 0 ? th.warn : (i % 3 === 0 ? th.secondary : th.edge), 0.24 + rnd() * 0.38);
+        g.beginPath(); g.arc(hxp, hyp, hr, 0, TAU); g.fill();
+      }
+      for (i = 0; i < 4; i++) {
+        var hgl = g.createLinearGradient(0, 0, 70, 0);
+        hgl.addColorStop(0, rgba(th.secondary, 0.20)); hgl.addColorStop(1, rgba(th.secondary, 0));
+        g.fillStyle = hgl; g.fillRect(0, i * H / 4, 70, H / 16);
+      }
     } else if (th.pattern === 'sand') {
       // v9 DUNE EMPIRE: wind-rippled desert causeway — dune ripples, blown sand and pebbles.
       for (i = 0; i < 46; i++) {
@@ -721,6 +746,37 @@
       g.fillStyle = rgba(th.warn, 0.22);
       g.beginPath(); g.moveTo(0, horizon); g.lineTo(0, H); g.lineTo(W, H); g.lineTo(W, horizon); g.closePath(); g.fill();
       for (i = 0; i < 12; i++) { g.beginPath(); g.moveTo(W / 2, horizon); g.lineTo(i * 92 - 40, H); g.strokeStyle = rgba(th.secondary, 0.22); g.lineWidth = 2; g.stroke(); }
+    } else if (th.backdrop === 'horizon') {
+      // v11 ENDLESS HORIZON: a cold-star dawn over an endless causeway.
+      // A low amber star hangs on the skyline, with wide harmonic dawn bands
+      // stretching uninterrupted to both edges of the dome.
+      glow(W * 0.5, horizon + 6, 480, th.secondary, 0.34);
+      for (i = 0; i < 9; i++) {
+        var hband = g.createLinearGradient(0, horizon - 150 + i * 18, 0, horizon + 4);
+        hband.addColorStop(0, rgba(i % 2 ? th.accent : th.primary, 0));
+        hband.addColorStop(0.55, rgba(i % 2 ? th.primary : th.secondary, 0.07 + i * 0.009));
+        hband.addColorStop(1, rgba(th.secondary, 0));
+        g.fillStyle = hband;
+        g.beginPath(); g.moveTo(0, horizon - 120 + i * 11);
+        for (x = 0; x <= W; x += 24) g.lineTo(x, horizon - 120 + i * 11 + Math.sin(x / 180 + i * 0.7) * (9 + i * 1.6));
+        g.lineTo(W, horizon + 4); g.lineTo(0, horizon + 4); g.closePath(); g.fill();
+      }
+      var hsunX = W * 0.5, hsunY = horizon - 28, hsunR = 62;
+      glow(hsunX, hsunY, 230, th.warn, 0.30);
+      var hsg = g.createRadialGradient(hsunX - 14, hsunY - 16, 4, hsunX, hsunY, hsunR);
+      hsg.addColorStop(0, '#fffbea'); hsg.addColorStop(0.42, hex(th.warn)); hsg.addColorStop(1, rgba(th.secondary, 0.2));
+      g.fillStyle = hsg; g.beginPath(); g.arc(hsunX, hsunY, hsunR, 0, TAU); g.fill();
+      g.strokeStyle = rgba(th.edge, 0.38); g.lineWidth = 2;
+      g.beginPath(); g.ellipse(hsunX, hsunY, 150, 28, -0.05, Math.PI * 1.08, Math.PI * 1.92); g.stroke();
+      g.strokeStyle = rgba(th.accent, 0.34); g.lineWidth = 1.4;
+      g.beginPath(); g.ellipse(hsunX, hsunY, 205, 42, -0.05, Math.PI * 1.12, Math.PI * 1.88); g.stroke();
+      // Distant beacon lights along the horizon: navigation marks, not a city wall.
+      for (i = 0; i < 28; i++) {
+        x = i * W / 27 + (rnd() - 0.5) * 12;
+        y = horizon + 11 + rnd() * 5;
+        g.fillStyle = rgba(i % 4 === 0 ? th.warn : th.primary, 0.3 + rnd() * 0.45);
+        g.fillRect(x, y, 2 + rnd() * 3, 1.4);
+      }
     } else if (th.backdrop === 'cosmos') {
       // v9 AURORA SECTOR (cosmos): layered aurora curtains, ringed ice giant, nebula veils.
       for (var cb = 0; cb < 8; cb++) {
@@ -1267,6 +1323,21 @@
         g.strokeStyle = rgba(th.accent, 0.16); g.lineWidth = 2; g.beginPath(); g.arc(mgx, mgy, mgr, 0, TAU); g.stroke();
         g.fillStyle = rgba(th.warn, 0.28); g.beginPath(); g.arc(mgx, mgy, 3, 0, TAU); g.fill();
       }
+    } else if (th.pattern === 'horizon') {
+      // v11 ENDLESS HORIZON: a calm deep-space starfield with a faint longitude grid.
+      g.strokeStyle = rgba(th.primary, 0.075); g.lineWidth = 1.4;
+      for (i = 0; i <= 16; i++) {
+        g.beginPath(); g.moveTo(i * W / 16, 0); g.lineTo(i * W / 16, H); g.stroke();
+        g.beginPath(); g.moveTo(0, i * H / 16); g.lineTo(W, i * H / 16); g.stroke();
+      }
+      for (i = 0; i < 180; i++) {
+        var hsx = rnd() * W, hsy = rnd() * H, hsr = 0.7 + rnd() * 2.1;
+        var hsc = i % 5 === 0 ? th.secondary : (i % 3 === 0 ? th.accent : th.primary);
+        var hglow = g.createRadialGradient(hsx, hsy, 0, hsx, hsy, hsr * 5);
+        hglow.addColorStop(0, rgba(hsc, 0.56)); hglow.addColorStop(0.35, rgba(hsc, 0.20)); hglow.addColorStop(1, rgba(hsc, 0));
+        g.fillStyle = hglow; g.beginPath(); g.arc(hsx, hsy, hsr * 5, 0, TAU); g.fill();
+        g.fillStyle = rgba(i % 7 === 0 ? th.warn : th.edge, 0.5 + rnd() * 0.4); g.beginPath(); g.arc(hsx, hsy, hsr * 0.55, 0, TAU); g.fill();
+      }
     } else if (th.pattern === 'sand') {
       // Wind-sculpted dunes: long parallel crest ripples and scattered oasis glints.
       for (i = 0; i < 22; i++) {
@@ -1291,13 +1362,15 @@
       g.fillRect(x, y, s2, s2);
     }
     var tex = canvasTexture(c, THREE.RepeatWrapping, THREE.RepeatWrapping);
-    tex.repeat.set(18, 18);
+    var groundReach = Math.max(1.0, Number(pack.worldSize) || 6000.0) / 6000.0;
+    tex.repeat.set(18 * groundReach, 18 * groundReach);
     return tex;
   }
 
   /** Rolling themed terrain under the circuit (the stock Cityscape mesh is hidden). */
   ns.buildGround = function (env) {
-    var SPAN = 9800, SEG = 160;
+    var worldScale = Math.max(1.0, Number(pack.worldSize) || 6000.0) / 6000.0;
+    var SPAN = 9800 * worldScale, SEG = 160;
     var geo = new THREE.PlaneGeometry(SPAN, SPAN, SEG, SEG);
     for (var i = 0; i < geo.vertices.length; i++) {
       var v = geo.vertices[i];
@@ -1903,8 +1976,10 @@
     var th = theme, i;
     var orbGeo = new THREE.SphereGeometry(1, 8, 6);
     var orbCols = [th.primary, th.accent, th.warn];
-    for (i = 0; i < 32; i++) {
-      var a = rnd() * TAU, rad = 240 + rnd() * 2600;
+    var reach = Math.max(1.0, Number(pack.worldSize) || 6000.0) / 6000.0;
+    var orbCount = reach > 1.5 ? 64 : 32;
+    for (i = 0; i < orbCount; i++) {
+      var a = rnd() * TAU, rad = reach * (240 + rnd() * 2600);
       var x = Math.cos(a) * rad, z = Math.sin(a) * rad;
       var mat = glowMat(orbCols[i % 3], 0.78, true), r = 4.5 + rnd() * 7;
       var mesh = new THREE.Mesh(orbGeo, mat);
@@ -2119,6 +2194,23 @@
   };
 
   /**
+   * Apply the selected pack's optional vehicle tuning. Only additive per-track
+   * modifiers belong here; the base handling constants stay owned by HexGL's
+   * tweakShipControls so steering, thrust, brake, drift and item physics remain
+   * identical across layouts. ENDLESS HORIZON uses armorMultiplier only.
+   */
+  ns.applyTrackPhysics = function (shipControls) {
+    if (!shipControls || !pack || !pack.physics) return;
+    var phys = pack.physics;
+    if (phys.driftChargeRate != null) shipControls.driftChargeRate = phys.driftChargeRate;
+    if (phys.driftMinCharge != null) shipControls.driftMinCharge = phys.driftMinCharge;
+    if (phys.armorMultiplier != null) {
+      var mult = Math.max(0.1, Math.min(4.0, Number(phys.armorMultiplier) || 1.0));
+      shipControls.maxShield = mult;
+    }
+  };
+
+  /**
    * Per-frame signature-mechanic rules. `dt` is in 60 Hz frames (1 = 16.6 ms),
    * the same unit as ShipControls.applyOverBoost's holdFrames.
    */
@@ -2127,12 +2219,8 @@
     var mech = tp.mechanics;
     if (!mech) return null;
     var dtf = dt > 0 ? dt : 1, i;
-    // Track-specific drift physics override (cryo: overcharged drift gauge).
-    var phys = mech.physics;
-    if (phys) {
-      if (phys.driftChargeRate != null) shipControls.driftChargeRate = phys.driftChargeRate;
-      if (phys.driftMinCharge != null) shipControls.driftMinCharge = phys.driftMinCharge;
-    }
+    // Track-specific modifiers (cryo drift tuning / endless armor capacity).
+    ns.applyTrackPhysics(shipControls);
     var pos = shipControls.dummy && shipControls.dummy.position;
     if (!pos || !shipControls.active) return null;
     var x = pos.x, z = pos.z, out = { pad: null, hazard: false, gate: null };
@@ -2146,6 +2234,10 @@
       if (Math.abs(lp.along) <= p.data.length * 0.5 && Math.abs(lp.lat) <= p.data.halfWidth && shipControls.speed > 0.25) {
         shipControls.applyOverBoost(p.data.strength, p.data.holdFrames, 'vent');
         p.cooldown = 120; p.flash = 14; mech.padHits++; mech.stats.vents++;
+        // Pack boost strips live in track geometry rather than in the colour map,
+        // so the stock collision-pad counter never sees them. Count each real
+        // activation here for the result screen / score payload (magma + endless).
+        if (shipControls.stats) shipControls.stats.boostCount = (shipControls.stats.boostCount || 0) + 1;
         if (root.bkcore && bkcore.Audio && bkcore.Audio.play) bkcore.Audio.play('boost');
         out.pad = p;
       }

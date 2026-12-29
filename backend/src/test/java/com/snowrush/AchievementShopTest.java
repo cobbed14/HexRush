@@ -20,9 +20,9 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * v9.1 成就星星（赛道 × 赛制）与皮肤商店规则测试：
- *  - 五条赛道 × 三种赛制各自 1/2/3 星阈值边界（0/1/2/3 星，≤ 即可得该档）；
+ *  - 六条赛道 × 三种赛制各自 1/2/3 星阈值边界（0/1/2/3 星，≤ 即可得该档）；
  *  - 星星由（赛道, 赛制）个人最佳派生，成绩变快只加星、不重复计数，赛道与赛制之间互相独立；
- *  - 总产出 = 5 赛道 × 3 赛制 × 3 星 = 45；飞艇价格 0/4/8/13/19，逐艘严格递增，合计 44 留 1 星余量；
+ *  - 总产出 = 6 赛道 × 3 赛制 × 3 星 = 54；飞艇价格 0/4/8/13/19，逐艘严格递增，合计 44 留 10 星余量；
  *  - 兑换校验：免费皮肤不可兑换、重复兑换冲突、余额不足拒绝、未知皮肤 404。
  */
 @ActiveProfiles("test")
@@ -53,10 +53,10 @@ class AchievementShopTest {
     }
 
     @Test
-    void starRulesCoverFiveTracksAndExactlyThreeModesEach() {
+    void starRulesCoverSixTracksAndExactlyThreeModesEach() {
         assertEquals(Set.copyOf(TrackCatalog.IDS), AchievementService.STAR_RULES.keySet(),
-                "阈值表必须恰好覆盖 TrackCatalog 的五条赛道");
-        assertEquals(5, AchievementService.STAR_RULES.size());
+                "阈值表必须恰好覆盖 TrackCatalog 的六条赛道");
+        assertEquals(6, AchievementService.STAR_RULES.size());
         for (var trackEntry : AchievementService.STAR_RULES.entrySet()) {
             assertEquals(GameService.MODES.keySet(), trackEntry.getValue().keySet(),
                     trackEntry.getKey() + " 必须恰好包含三种赛制阈值");
@@ -75,6 +75,9 @@ class AchievementShopTest {
         assertEquals(265_000, aurora.get("grandprix").threeStarMs());
         assertEquals(104_000, AchievementService.STAR_RULES.get("neon").get("sprint").threeStarMs());
         assertEquals(81_000, AchievementService.STAR_RULES.get("solar").get("sprint").threeStarMs());
+        assertEquals(420_000, AchievementService.STAR_RULES.get("endless").get("sprint").threeStarMs());
+        assertEquals(480_000, AchievementService.STAR_RULES.get("endless").get("sprint").twoStarMs());
+        assertEquals(600_000, AchievementService.STAR_RULES.get("endless").get("sprint").oneStarMs());
         // 单圈估算越快，3★ 阈值越严：solar(85.3s) < magma(87.7s) < cryo(94.4s) < aurora(95.3s) < neon(109.8s)
         assertTrue(AchievementService.STAR_RULES.get("solar").get("sprint").threeStarMs()
                 < AchievementService.STAR_RULES.get("magma").get("sprint").threeStarMs());
@@ -104,10 +107,10 @@ class AchievementShopTest {
     }
 
     @Test
-    void totalStarsAre45AndShipPricesIncreaseStrictlyLeavingOneStarMargin() {
-        assertEquals(5, achievements.trackCount());
+    void totalStarsAre54AndShipPricesIncreaseStrictlyLeavingTenStarsMargin() {
+        assertEquals(6, achievements.trackCount());
         assertEquals(9, achievements.maxStarsPerTrack(), "3 赛制 × 3 星");
-        assertEquals(45, achievements.totalStars(), "5 赛道 × 9 星");
+        assertEquals(54, achievements.totalStars(), "6 赛道 × 9 星");
 
         assertEquals(5, AchievementService.SKINS.size());
         assertEquals(AchievementService.FREE_SKIN, "feisar");
@@ -124,8 +127,8 @@ class AchievementShopTest {
             i++;
         }
         assertEquals(44, sum, "收费飞艇总价 44 星");
-        assertTrue(sum < achievements.totalStars(), "总价须小于总产出，保留 1 星余量");
-        assertEquals(1, achievements.totalStars() - sum);
+        assertTrue(sum < achievements.totalStars(), "总价须小于总产出，保留 10 星余量");
+        assertEquals(10, achievements.totalStars() - sum);
     }
 
     @Test
@@ -133,8 +136,8 @@ class AchievementShopTest {
         var progress = achievements.progress(registerUser("ach_new"));
         assertEquals(0, progress.earnedStars());
         assertEquals(0, progress.balanceStars());
-        assertEquals(5, progress.tracks().size(), "五条赛道均独立展示");
-        assertEquals(15, progress.modes().size(), "5 赛道 × 3 赛制");
+        assertEquals(6, progress.tracks().size(), "六条赛道均独立展示");
+        assertEquals(18, progress.modes().size(), "6 赛道 × 3 赛制");
         for (var track : progress.tracks()) {
             assertEquals(9, track.maxStars(), track.track() + " 满星 9");
             assertEquals(0, track.earnedStars());
@@ -204,7 +207,7 @@ class AchievementShopTest {
     void unlockDeductsStarsAndEnforcesChecks() {
         long uid = registerUser("ach_shop");
         User u = user(uid);
-        // 五条赛道 × 三种赛制全部打到 3★：45 星
+        // 六条赛道 × 三种赛制全部打到 3★：54 星
         for (String track : TrackCatalog.IDS) {
             for (String mode : GameService.MODES.keySet()) {
                 long t = AchievementService.STAR_RULES.get(track).get(mode).threeStarMs() - 2_000;
@@ -212,9 +215,9 @@ class AchievementShopTest {
             }
         }
         var full = achievements.progress(uid);
-        assertEquals(45, full.earnedStars(), "全部满星 45");
-        assertEquals(45, full.totalStars());
-        assertEquals(45, full.balanceStars());
+        assertEquals(54, full.earnedStars(), "全部满星 54");
+        assertEquals(54, full.totalStars());
+        assertEquals(54, full.balanceStars());
         assertTrue(full.tracks().stream().allMatch(tr -> tr.earnedStars() == 9));
 
         // 免费皮肤不可兑换
@@ -228,26 +231,26 @@ class AchievementShopTest {
         var r1 = achievements.unlockSkin(uid, "Overtone");
         assertEquals("overtone", r1.skinId());
         assertEquals(4, r1.price());
-        assertEquals(41, r1.progress().balanceStars());
+        assertEquals(50, r1.progress().balanceStars());
         assertEquals(4, r1.progress().spentStars());
-        assertEquals(45, r1.progress().earnedStars());
+        assertEquals(54, r1.progress().earnedStars());
         assertTrue(r1.progress().skins().stream().anyMatch(s -> s.id().equals("overtone") && s.owned()));
 
         // 重复兑换冲突
         ApiException dup = assertThrows(ApiException.class, () -> achievements.unlockSkin(uid, "overtone"));
         assertEquals(409, dup.getStatus());
 
-        // 依次买下剩余三艘：8 + 13 + 19 = 40，累计花费 44，余 1 星
+        // 依次买下剩余三艘：8 + 13 + 19 = 40，累计花费 44，余 10 星
         var r2 = achievements.unlockSkin(uid, "xstarfighter");
         assertEquals(8, r2.price());
-        assertEquals(33, r2.progress().balanceStars());
+        assertEquals(42, r2.progress().balanceStars());
         var r3 = achievements.unlockSkin(uid, "fighter");
         assertEquals(13, r3.price());
-        assertEquals(20, r3.progress().balanceStars());
+        assertEquals(29, r3.progress().balanceStars());
         var last = achievements.unlockSkin(uid, "ship03");
         assertEquals(19, last.price());
         assertEquals(44, last.progress().spentStars());
-        assertEquals(1, last.progress().balanceStars());
+        assertEquals(10, last.progress().balanceStars());
         assertTrue(last.progress().skins().stream().allMatch(s -> s.owned()));
     }
 

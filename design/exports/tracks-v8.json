@@ -194,12 +194,12 @@
           }
         ],
         "obstacleProfile": {
-          "inner": 24.0,
-          "outer": 62.0,
-          "radius": 11.0,
+          "inner": 24,
+          "outer": 62,
+          "radius": 11,
           "topHeight": 3.4,
-          "apron": 7.0,
-          "anchorOuter": 64.0
+          "apron": 7,
+          "anchorOuter": 64
         }
       },
       "outputs": {
@@ -228,20 +228,22 @@
       "shape": "random",
       "shapeParams": {
         "seed": 13,
-        "R0": 1750.0,
+        "R0": 1750,
         "K": 14,
         "ncomp": 8,
         "amp": 0.8,
         "decay": 0.35,
         "calm": 0.62,
-        "lo": 700.0,
-        "hi": 2450.0
+        "lo": 700,
+        "hi": 2450
       },
       "lapLength": 21466.4,
       "lapEstimateSec": 87.7,
       "samples": 716,
       "sampleStep": 29.98,
-      "minRadius": 125.0,
+      "mapSize": 2048,
+      "worldSize": 6000,
+      "minRadius": 125,
       "minSelfClearance": 616.2,
       "halfWidth": 46.88,
       "widthPx": 33,
@@ -252,7 +254,7 @@
         ],
         "z": [
           -2365.1,
-          2448.0
+          2448
         ]
       },
       "elevation": {
@@ -349,33 +351,33 @@
       "nameZh": "霓虹都会",
       "shape": "grid",
       "shapeParams": {
-        "half": 1480.0,
-        "dz": 300.0,
+        "half": 1480,
+        "dz": 300,
         "passes": 8,
         "bumps": [
           [
             1,
-            340.0,
-            220.0,
-            130.0
+            340,
+            220,
+            130
           ],
           [
             3,
-            -200.0,
-            220.0,
-            130.0
+            -200,
+            220,
+            130
           ],
           [
             4,
-            -520.0,
-            220.0,
-            130.0
+            -520,
+            220,
+            130
           ],
           [
             6,
-            300.0,
-            220.0,
-            130.0
+            300,
+            220,
+            130
           ]
         ]
       },
@@ -383,17 +385,19 @@
       "lapEstimateSec": 109.8,
       "samples": 923,
       "sampleStep": 29.99,
+      "mapSize": 2048,
+      "worldSize": 6000,
       "minRadius": 125.4,
       "minSelfClearance": 178.4,
       "halfWidth": 43.95,
       "widthPx": 31,
       "bounds": {
         "x": [
-          -1050.0,
-          1050.0
+          -1050,
+          1050
         ],
         "z": [
-          -1780.0,
+          -1780,
           1475.6
         ]
       },
@@ -494,19 +498,21 @@
       "shape": "random",
       "shapeParams": {
         "seed": 78,
-        "R0": 1750.0,
+        "R0": 1750,
         "K": 14,
         "ncomp": 8,
         "amp": 0.8,
         "decay": 0.35,
         "calm": 0.62,
-        "lo": 700.0,
-        "hi": 2450.0
+        "lo": 700,
+        "hi": 2450
       },
-      "lapLength": 20986.0,
+      "lapLength": 20986,
       "lapEstimateSec": 94.4,
       "samples": 700,
       "sampleStep": 29.98,
+      "mapSize": 2048,
+      "worldSize": 6000,
       "minRadius": 124.3,
       "minSelfClearance": 584.9,
       "halfWidth": 43.95,
@@ -514,7 +520,7 @@
       "bounds": {
         "x": [
           -2442.8,
-          2293.0
+          2293
         ],
         "z": [
           -2370.5,
@@ -620,7 +626,7 @@
       "nameZh": "流金沙海",
       "shape": "rose",
       "shapeParams": {
-        "R0": 1500.0,
+        "R0": 1500,
         "d": 0.52,
         "k": 6,
         "phase": 0.2,
@@ -629,8 +635,10 @@
       "lapLength": 22049.5,
       "lapEstimateSec": 85.3,
       "samples": 735,
-      "sampleStep": 30.0,
-      "minRadius": 124.0,
+      "sampleStep": 30,
+      "mapSize": 2048,
+      "worldSize": 6000,
+      "minRadius": 124,
       "minSelfClearance": 618.1,
       "halfWidth": 46.88,
       "widthPx": 33,
@@ -659,7 +667,7 @@
           {
             "k": 2,
             "amp": 0.42,
-            "phase": 1.0,
+            "phase": 1,
             "sharp": 1.4
           },
           {
@@ -729,6 +737,156 @@
           "path": "client/public/hexgl/textures/tracks/solar/height.png",
           "sha256": "54460e76aad5b627b54de62170796e237123d573a98a49628b831f812e0f9c43",
           "bytes": 124088
+        }
+      }
+    },
+    {
+      "version": 8,
+      "generator": "tools/build-tracks.py",
+      "id": "endless",
+      "name": "ENDLESS HORIZON",
+      "nameZh": "无尽长空",
+      "shape": "serpentine",
+      "shapeParams": {
+        "m": 12,
+        "half": 4170,
+        "dz": 1000,
+        "wave": 180,
+        "cycles": 1.6,
+        "npass": 900,
+        "narc": 200
+      },
+      "lapLength": 131422.6,
+      "lapEstimateSec": 365.1,
+      "samples": 4381,
+      "sampleStep": 30,
+      "mapSize": 4096,
+      "worldSize": 12000,
+      "minRadius": 494.9,
+      "minSelfClearance": 980.6,
+      "halfWidth": 61.52,
+      "widthPx": 43,
+      "bounds": {
+        "x": [
+          -5588.1,
+          5678.5
+        ],
+        "z": [
+          -5670.1,
+          4670.1
+        ]
+      },
+      "elevation": {
+        "min": 90.0016,
+        "max": 1009.999,
+        "range": 919.9974,
+        "maxGrade": 0.14245,
+        "terms": [
+          {
+            "k": 4,
+            "amp": 0.45,
+            "phase": 0.4,
+            "sharp": 1.3
+          },
+          {
+            "k": 9,
+            "amp": 0.28,
+            "phase": -0.8,
+            "sharp": 1.25
+          },
+          {
+            "k": 2,
+            "amp": 0.35,
+            "phase": 1.1,
+            "sharp": 1.4
+          }
+        ]
+      },
+      "generation": {
+        "kind": "serpentine",
+        "seed": null,
+        "symmetric": true
+      },
+      "jumpPattern": "v8_bulwark",
+      "obstaclePattern": "v8_bulwark",
+      "jumpCount": 12,
+      "barrierCount": 12,
+      "dividerCount": 0,
+      "obstacleCount": 12,
+      "jumpStations": [
+        0.050273,
+        0.113864,
+        0.201318,
+        0.279364,
+        0.352818,
+        0.416864,
+        0.460545,
+        0.568364,
+        0.641318,
+        0.719864,
+        0.806818,
+        0.871818
+      ],
+      "arrowCount": 90,
+      "arrowKinds": {
+        "jump": 12,
+        "left": 7,
+        "right": 9,
+        "straight": 62
+      },
+      "mechanic": {
+        "id": "starstream_boost",
+        "type": "boostPads",
+        "nameZh": "星流加速",
+        "nameEn": "STARSTREAM BOOST",
+        "boostCount": 24,
+        "hazardCount": 0,
+        "pulseGateCount": 0,
+        "physics": {
+          "armorMultiplier": 1.3
+        }
+      },
+      "outputs": {
+        "collision": {
+          "path": "client/public/hexgl/textures/tracks/endless/collision.png",
+          "sha256": "0277a184c47440e4581b808d8e69c953ddccb4848012e3a975c2b3f1386f7349",
+          "bytes": 83129,
+          "roadPixels": 1971540,
+          "ringPixels": 266312,
+          "barrierPixels": {
+            "endless-bulwark-1": 44,
+            "endless-bulwark-2": 44,
+            "endless-bulwark-3": 45,
+            "endless-bulwark-4": 48,
+            "endless-bulwark-5": 43,
+            "endless-bulwark-6": 43,
+            "endless-bulwark-7": 39,
+            "endless-bulwark-8": 44,
+            "endless-bulwark-9": 44,
+            "endless-bulwark-10": 44,
+            "endless-bulwark-11": 44,
+            "endless-bulwark-12": 45
+          },
+          "rampPixels": {
+            "endless-jump-1": 350,
+            "endless-jump-2": 352,
+            "endless-jump-3": 348,
+            "endless-jump-4": 353,
+            "endless-jump-5": 352,
+            "endless-jump-6": 350,
+            "endless-jump-7": 348,
+            "endless-jump-8": 350,
+            "endless-jump-9": 351,
+            "endless-jump-10": 349,
+            "endless-jump-11": 351,
+            "endless-jump-12": 351
+          },
+          "dividerPixels": {}
+        },
+        "height": {
+          "path": "client/public/hexgl/textures/tracks/endless/height.png",
+          "sha256": "c1812c06e42b51e51ce3f676bfe4eb86951a116a35234b95975b990811784aef",
+          "bytes": 441211
         }
       }
     }

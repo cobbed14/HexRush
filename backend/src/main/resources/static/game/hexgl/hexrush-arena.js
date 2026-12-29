@@ -73,7 +73,7 @@
   function makeMaps(analyser, ctx) {
     var w = analyser.pixels.width;
     var h = analyser.pixels.height;
-    var ratio = ctx.collisionPixelRatio || DATA.pixelRatio || 2048 / 6000;
+    var ratio = ctx.collisionPixelRatio || DATA.pixelRatio || (ctx.track && ctx.track.pixelRatio) || 2048 / 6000;
     var originalRed = new Uint8Array(w * h);
     var i;
     for (i = 0; i < w * h; i++) originalRed[i] = analyser.pixels.data[i * 4];

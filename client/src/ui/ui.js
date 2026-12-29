@@ -307,6 +307,7 @@ export class UI {
             <span class="track-option-zh">${escapeHtml(t.nameZh || '')}</span>
             <small>${Number(t.lapKm || 0).toFixed(1)} km · 约 ${Math.floor(Number(t.lapSec || 0) / 60)}:${String(Math.round(Number(t.lapSec || 0)) % 60).padStart(2, '0')} · ${Number(t.jumps) || 4} 飞跃</small>
             ${t.mechanicZh ? `<em class="track-option-mech">${escapeHtml(t.mechanicZh)}${t.mechanicEn ? ` · ${escapeHtml(t.mechanicEn)}` : ''}</em>` : ''}
+            ${t.armorBonusPct ? `<span class="track-option-armor">护甲容量 +${Number(t.armorBonusPct)}%</span>` : ''}
           </button>`).join('')}
       </div>` : '';
     this._lobbyShipId = normalizeShipId(selectedShipId);
@@ -438,7 +439,7 @@ export class UI {
           <div>
             <p class="section-kicker">CHOOSE YOUR RACE FORMAT // ${escapeHtml(activeTrack.name)}</p>
             <h1>选择赛制，踩下推进器。</h1>
-            <p>所有赛制都在 v9.1 五条赛道中选择的一条举行：1 号是原样保留的 AURORA VERTIGO 原版赛道（32.1 km、约 95 秒、四段原版 MAGLEAP 飞坡与两座分流岛）；3 号 NEON METROPOLIS（27.7 km 棋盘街区霓虹高架）与 5 号 DUNE EMPIRE（22.0 km 六瓣回旋沙丘花环）为与最初版本完全对称的布局；2 号 CINDER CALDERA 与 4 号 VERDANT MAW 为随机生成的非对称赛道（仅 magma 沿用原版飞跃与分流岛模式，cryo 为四道能量闸与 30+ 方向箭头）。当前赛道：<b>${escapeHtml(activeTrack.name)} · ${escapeHtml(activeTrack.nameZh || '')}</b>${activeTrack.mechanicZh ? `（机制：${escapeHtml(activeTrack.mechanicZh)}${activeTrack.mechanicEn ? ' · ' + escapeHtml(activeTrack.mechanicEn) : ''}）` : ''}。${escapeHtml(activeTrack.tagline || '')} 每条赛道的三种赛制各自按完赛总用时评定 0–3 星（每赛道满星 9★，五条赛道共 45★），积攒星星可在选船坞兑换新飞艇（Feisar 免费，其余 4 / 8 / 13 / 19 ★ 逐艘递增）。三种赛制的排行榜按赛道独立统计，均按完赛总用时从短到长排名。手机连接后以陀螺仪倾斜转向，并用大按钮漂移。</p>
+            <p>六条赛道，三种赛制：1 号原版 AURORA VERTIGO 极光回旋；2 号 CINDER CALDERA 赤焰火山与 4 号 VERDANT MAW 幽林秘境为固定种子随机环道；3 号 NEON METROPOLIS 霓虹都会与 5 号 DUNE EMPIRE 流金沙海为对称布局；<b>6 号 ENDLESS HORIZON 无尽长空</b>是全新的 131.4 km 耐力天路——十二段超长星轨以大半径回旋相连，全线 24 条星流加速带、12 座 MAGLEAP 飞跃，本图护甲容量提升 30%。当前赛道：<b>${escapeHtml(activeTrack.name)} · ${escapeHtml(activeTrack.nameZh || '')}</b>${activeTrack.mechanicZh ? `（机制：${escapeHtml(activeTrack.mechanicZh)}${activeTrack.mechanicEn ? ' · ' + escapeHtml(activeTrack.mechanicEn) : ''}）` : ''}。${escapeHtml(activeTrack.tagline || '')} 每条赛道的三种赛制各自按完赛总用时评定 0–3 星（每赛道满星 9★，六条赛道共 54★），积攒星星可在选船坞兑换新飞艇（Feisar 免费，其余 4 / 8 / 13 / 19 ★ 逐艘递增）。三种赛制的排行榜按赛道独立统计，均按完赛总用时从短到长排名。驾驶物理与手机手柄输入全赛道共用；无尽长空只额外强化护甲。</p>
           </div>
           <div class="track-tag" style="--accent:${escapeHtml(activeTrack.accent)}"><b>TRACK 0${Number(activeTrack.order) || 1} · ${escapeHtml(activeTrack.name)}</b><span>${escapeHtml(activeTrack.nameZh || '')} · ${escapeHtml(activeTrack.subtitle || '')}</span>${activeTrack.mechanicZh ? `<em>机制 · ${escapeHtml(activeTrack.mechanicZh)}</em>` : ''}</div>
         </section>
@@ -454,7 +455,7 @@ export class UI {
         <section class="boards-grid" id="boardsGrid" aria-label="该赛道各赛制排行榜">${boardsFor(initialBoardTrack)}</section>
         <footer class="lobby-foot">
           <span>HEXRUSH · 课程演示项目 · 引擎：HexGL by Thibaut “BKcore” Despoulain</span>
-          <span id="lobby-build">5 TRACKS · 3 FORMATS · 45 STARS · PC + GYRO PHONE</span>
+          <span id="lobby-build">${tracks.length || 6} TRACKS · 3 FORMATS · ${(tracks.length || 6) * 9} STARS · PC + GYRO PHONE</span>
         </footer>
       </div>`);
     this.screenRoot.querySelectorAll('[data-mode]').forEach((el) => {
@@ -543,7 +544,8 @@ export class UI {
           <div class="rule-row"><b>手机按键</b><span>按住右侧「推进」、左侧「刹车」或紫色「漂移」按钮。漂移时配合倾斜方向，松开后获得 mini-boost；撞墙时手机会收到撞击振动脉冲（取决于浏览器是否支持振动 API）。</span></div>
           <div class="rule-row"><b>极光回旋规则</b><span>倒计时结束计时开始。驶过蓝色氮气带会获得短时加速；三圈赛以冲过终点线的总用时排名。赛道新增霜冠天脊、极光山脊、霓虹低槽三处大落差与四条窄口近道，入口呈锐角，建议刹车或漂移切入。</span></div>
           <div class="rule-row"><b>三种赛制</b><span>单圈冲刺：1 圈新秀调校。三圈正赛：3 圈新秀调校。极速大奖赛：3 圈专业调校，更高极速与更灵敏转向。</span></div>
-          <div class="rule-row"><b>成就星星与兑换</b><span>每条赛道的单圈冲刺 / 三圈正赛 / 极速大奖赛各自按完赛总用时评 0–3 星（用时不超过对应档位即得该档），每赛道满星 9★，五条赛道合计 45★。星星可在大厅选船坞兑换飞艇：Feisar 免费，Overtone 4★、X-Star 8★、Fighter 13★、Ship 03 19★。排行榜同样按（赛道, 赛制）独立统计，先选地图再查看三种赛制各自按用时从短到长的排名。</span></div>
+          <div class="rule-row"><b>成就星星与兑换</b><span>每条赛道的单圈冲刺 / 三圈正赛 / 极速大奖赛各自按完赛总用时评 0–3 星（用时不超过对应档位即得该档），每赛道满星 9★，六条赛道合计 54★。星星可在大厅选船坞兑换飞艇：Feisar 免费，Overtone 4★、X-Star 8★、Fighter 13★、Ship 03 19★。排行榜同样按（赛道, 赛制）独立统计，先选地图再查看三种赛制各自按用时从短到长的排名。</span></div>
+          <div class="rule-row"><b>无尽长空 · 耐力规则</b><span>6 号地图一圈约 131.4 km：十二段长直道与大半径回旋，没有直角急折。星流加速带提供 +0.9 档超频，十二座 MAGLEAP 飞坡仍可冲坡或走两侧绕行；本图座驾护甲容量 ×1.3（+30%）。车辆基础操控与所有手机手柄输入均不分地图、不做改动。</span></div>
         </div>
         <div class="modal-actions"><button class="hr-btn primary" id="rules-close" type="button">明白，准备发车</button></div>
       </div>`);
@@ -762,7 +764,8 @@ export class UI {
         if (pill) pill.style.setProperty('--track-accent', track.accent || '#5ce8ff');
         if (mechEl) {
           const m = track.mechanics;
-          mechEl.textContent = m && m.nameZh ? m.nameZh : '';
+          const armor = track.physics && Number(track.physics.armorMultiplier) > 1 ? ` · 护甲 +${Math.round((Number(track.physics.armorMultiplier) - 1) * 100)}%` : '';
+          mechEl.textContent = m && m.nameZh ? `${m.nameZh}${armor}` : '';
           mechEl.hidden = !(m && m.nameZh);
         }
       });

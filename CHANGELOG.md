@@ -2,6 +2,22 @@
 
 All notable changes to HexRush are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/) and the project uses Conventional Commits.
 
+## [11.0.0] - 2026-12-29
+
+### Added
+- **ENDLESS HORIZON 无尽长空** (`endless`, 大厅 06): a sixth endurance circuit baked from `serpentine` (12 ultra-long starway legs joined by wide-radius return sweeps). Measured lap **131,422.6 world units ≈ 131.4 km**, lap estimate **365.1 s ≈ 6:05**, **min radius 494.9** (over 2× the widest original layout, ~4× v8's typical 125), elevation 90–1010 at ≤14.25% grade, half-width 61.52, 4,381 route samples.
+- **12 MAGLEAP leaps** (one per starway leg; arcs 126–154, chords ≈620–700) and **24 STARSTREAM BOOST pads** (12 before jumps + 12 free pads; 110×44u, +0.9 step / 70 frames). `starstream_boost` uses the shared boostPads mechanic. No sand pits/pulse gates on this map.
+- **Per-track armor capacity**: pack physics `{armorMultiplier: 1.3}`. `race-bridge.js` calls new `hexrushTrackPack.applyTrackPhysics(ship)` after `tweakShipControls()` and before reset, so HUD starts at 130 shield; collisions still use the shared damage rule. No steering/thrust/brake/drift/controller override.
+- **Horizon theme** on an enlarged bake: custom dawn-star road texture, sky dome, starfield ground and atmosphere. Packs' existing `mapSize/worldSize` are now honored: 4096² physics maps over a 12000×12000 world, same px/world ratio as 2048²/6000. `Cityscape.js` sets collision/height pixel ratio from the active pack; `hexrush-arena.js` map builder inherits `ctx.track.pixelRatio`.
+- **Sixth track wired through offline, backend and arena**: desktop `TRACK_CATALOG`/`STAR_RULES`, Java `TrackCatalog`/`AchievementService`/`ArenaService`, client `TRACKS`, lobby cards and leaderboard tabs. Total star output rises **45 → 54**, ship prices stay 0/4/8/13/19. New endurance thresholds: sprint 600/480/420 s, circuit 1800/1440/1260 s, grandprix 1740/1380/1200 s (1★/2★/3★). Default Arena max race raised to 40 min.
+- Tests: new `client/tests/v11-endless-horizon.test.mjs` covers length/radius/clearance, 12 jumps/24 pads, armor-only physics, large-map wiring, threshold parity; existing client/desktop/backend suites updated for six tracks.
+
+### Changed
+- Regenerated pack/data outputs with six tracks; `config.js`, lobby hero copy/footer count, mode descriptions, rules modal and grid columns updated. Offline and online score validation limits unchanged (1-hour score cap).
+- `hexrush-trackpack.updateMechanics` now increments `shipControls.stats.boostCount` whenever a geometry-based `boostPads` strip actually fires. Previously the result card showed “氮气带触发 0 次” for thermal vents / starstream pads even though they worked; now the count matches activations (also fixes the existing Magma display).
+- Arena relay/HUD handles the enlarged world and armor: backend coordinates clamp ±6000, `endless` rooms allow shield 0–130 (others remain 0–100), and the client shield bar is normalised by its own capacity. No controller input mapping or vehicle handling code changed.
+- **Verified full lap:** ENDLESS HORIZON sprint completed in **06:05.388 → 3/3★**, 690 km/h top speed, 12 jumps, 24 starstream activations, 11 collisions, final shield 0.772/1.30; client 87/87, desktop 43/43, backend 60/60 tests green. Details in [docs/endless-horizon.md](docs/endless-horizon.md).
+
 ## [Desktop 0.4.0] - 2026-12-26
 
 ### Added

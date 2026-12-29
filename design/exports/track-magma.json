@@ -20,6 +20,8 @@
   "lapEstimateSec": 87.7,
   "samples": 716,
   "sampleStep": 29.98,
+  "mapSize": 2048,
+  "worldSize": 6000.0,
   "minRadius": 125.0,
   "minSelfClearance": 616.2,
   "halfWidth": 46.88,

@@ -58,6 +58,10 @@ bkcore.hexgl.tracks.Cityscape = {
 		this.spawnRotation = { x: 0, y: pack.spawn.yaw || 0, z: 0 };
 		this.name = pack.name;
 		this.checkpoints = { list: list, start: 0, last: list.length - 1 };
+		// v11: physics maps may use a larger bake (ENDLESS HORIZON: 4096² over a
+		// 12000-unit world). Derive world↔pixel scale from the selected pack so
+		// collision, height, gizmos and jumps all sample the same metric space.
+		if (pack.mapSize && pack.worldSize) this.pixelRatio = Number(pack.mapSize) / Number(pack.worldSize);
 		return pack;
 	},
 
@@ -484,10 +488,10 @@ bkcore.hexgl.tracks.Cityscape = {
 		// SHIP CONTROLS
 		var shipControls = new bkcore.hexgl.ShipControls(ctx);
 		shipControls.collisionMap = this.lib.get("analysers", "track.cityscape.collision");
-		shipControls.collisionPixelRatio = 2048.0 / 6000.0;
+		shipControls.collisionPixelRatio = this.pixelRatio;
 		shipControls.collisionDetection = true;
 		shipControls.heightMap = this.lib.get("analysers", "track.cityscape.height");;
-		shipControls.heightPixelRatio = 2048.0 / 6000.0;
+		shipControls.heightPixelRatio = this.pixelRatio;
 		shipControls.heightBias = 4.0;
 		shipControls.heightScale = 10.0;
 		shipControls.control(ship);

@@ -38,9 +38,11 @@ public class ArenaService {
     private static final Logger log = LoggerFactory.getLogger(ArenaService.class);
     public static final int MAX_PLAYERS = 8;
     public static final int CHECKPOINT_COUNT = 3;
-    /** v8 五条预烘焙赛道包（与 client/public/hexgl/data/track-packs.js 同源）。 */
+    /** v11: enlarged ENDLESS HORIZON world reaches ±5 902, so relay bounds cover the whole 12 000² deck. */
+    private static final double WORLD_COORD_LIMIT = 6000.0;
+    /** v11 六条预烘焙赛道包（含 131.4 km 的 ENDLESS HORIZON，与 track-packs.js 同源）。 */
     public static final String DEFAULT_TRACK_ID = "aurora";
-    private static final Set<String> TRACK_IDS = Set.of("aurora", "magma", "neon", "cryo", "solar");
+    private static final Set<String> TRACK_IDS = Set.of("aurora", "magma", "neon", "cryo", "solar", "endless");
     private static final int CODE_LENGTH = 6;
     private static final String CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     private static final String[] COLORS = {
@@ -75,7 +77,7 @@ public class ArenaService {
     public ArenaService(ObjectMapper json,
                         @Value("${snowrush.arena.countdown-ms:6500}") long countdownMs,
                         @Value("${snowrush.arena.disconnect-grace-ms:15000}") long disconnectGraceMs,
-                        @Value("${snowrush.arena.max-race-ms:600000}") long maxRaceMs) {
+                        @Value("${snowrush.arena.max-race-ms:2400000}") long maxRaceMs) {
         this(json, countdownMs, disconnectGraceMs, maxRaceMs, System::currentTimeMillis);
     }
 
@@ -255,7 +257,7 @@ public class ArenaService {
         if (raw == null || raw.isBlank()) return DEFAULT_TRACK_ID;
         String id = raw.trim().toLowerCase(Locale.ROOT);
         if (!TRACK_IDS.contains(id)) {
-            throw ApiException.badRequest("赛道仅支持 aurora、magma、neon、cryo 或 solar");
+        throw ApiException.badRequest("赛道仅支持 aurora、magma、neon、cryo、solar 或 endless");
         }
         return id;
     }
@@ -480,7 +482,7 @@ public class ArenaService {
             out.put("lap", (int) clamp(longField(node, "lap", 0), 0, 20));
             out.put("maxLaps", (int) clamp(longField(node, "maxLaps", room.laps), 1, 20));
             out.put("speed", (int) Math.round(clamp(doubleField(node, "speed", 0.0), 0.0, 2000.0)));
-            out.put("shield", (int) Math.round(clamp(doubleField(node, "shield", 100.0), 0.0, 100.0)));
+            out.put("shield", (int) Math.round(clamp(doubleField(node, "shield", 100.0), 0.0, maxShieldFor(room))));
             out.put("driftActive", node.path("driftActive").asBoolean(false));
             out.put("driftCharge", round4(clamp(doubleField(node, "driftCharge", 0.0), 0.0, 1.0)));
             out.put("impact", node.path("impact").asBoolean(false));
@@ -772,9 +774,9 @@ public class ArenaService {
             if (seq <= p.seq) return;
             p.seq = seq;
             double prevX = p.x, prevZ = p.z;
-            p.x = clamp(doubleField(node, "x", p.x), -5000, 5000);
+            p.x = clamp(doubleField(node, "x", p.x), -WORLD_COORD_LIMIT, WORLD_COORD_LIMIT);
             p.y = clamp(doubleField(node, "y", p.y), 0, 3000);
-            p.z = clamp(doubleField(node, "z", p.z), -5000, 5000);
+            p.z = clamp(doubleField(node, "z", p.z), -WORLD_COORD_LIMIT, WORLD_COORD_LIMIT);
             p.yaw = clamp(doubleField(node, "yaw", p.yaw), -100, 100);
             p.roll = clamp(doubleField(node, "roll", p.roll), -2, 2);
             if (poseOnly) {
@@ -782,7 +784,7 @@ public class ArenaService {
                 // draw all rival ships during the countdown); progress/timing
                 // fields cannot be advanced before the shared start signal.
                 p.speedKph = 0;
-                p.shield = 100;
+                p.shield = maxShieldFor(room);
                 p.drifting = false;
                 p.lap = 1;
                 p.checkpoint = 0;
@@ -793,7 +795,7 @@ public class ArenaService {
                 return;
             }
             p.speedKph = (int) Math.round(clamp(doubleField(node, "speedKph", 0), 0, 1000));
-            p.shield = (int) Math.round(clamp(doubleField(node, "shield", 100), 0, 100));
+            p.shield = (int) Math.round(clamp(doubleField(node, "shield", 100), 0, maxShieldFor(room)));
             p.drifting = node.path("drifting").asBoolean(false);
             p.lap = Math.max(1, Math.min(room.laps, intField(node, "lap", 1)));
             p.checkpoint = Math.max(0, Math.min(CHECKPOINT_COUNT, intField(node, "checkpoint", 0)));
@@ -840,9 +842,9 @@ public class ArenaService {
             }
             // mine：服务端写入赛场陷阱并广播给所有客户端渲染/判定。
             if (room.traps.size() >= MAX_TRAPS) room.traps.remove(0);
-            double x = clamp(doubleField(node, "x", actor.x), -5000, 5000);
+            double x = clamp(doubleField(node, "x", actor.x), -WORLD_COORD_LIMIT, WORLD_COORD_LIMIT);
             double y = clamp(doubleField(node, "y", actor.y), 0, 3000);
-            double z = clamp(doubleField(node, "z", actor.z), -5000, 5000);
+            double z = clamp(doubleField(node, "z", actor.z), -WORLD_COORD_LIMIT, WORLD_COORD_LIMIT);
             Trap trap = new Trap(randomId(8), actor.id, actor.name, x, y, z, now);
             room.traps.add(trap);
             Map<String, Object> event = new LinkedHashMap<>();
@@ -1401,4 +1403,9 @@ public class ArenaService {
     private static double round2(double v) { return Math.round(v * 100.0) / 100.0; }
     private static double round3(double v) { return Math.round(v * 1000.0) / 1000.0; }
     private static double round4(double v) { return Math.round(v * 10_000.0) / 10_000.0; }
+
+    /** v11: ENDLESS HORIZON's ship starts with 130 armor points; all other tracks keep 100. */
+    private static int maxShieldFor(Room room) {
+        return room != null && "endless".equals(room.trackId) ? 130 : 100;
+    }
 }

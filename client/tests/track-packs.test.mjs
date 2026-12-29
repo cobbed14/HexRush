@@ -104,7 +104,7 @@ const routePointAt = (p, station) => {
 
 test('v9.1 赛道包：1 号原版极光保留 v7 数据，3/5 号恢复最初版本完全对称布局，2/4 号为固定种子随机赛道，索引与竞技端一致', () => {
   const packs = loadPacks();
-  assert.deepEqual(Object.keys(packs).sort(), [...ALL].sort());
+  assert.deepEqual(Object.keys(packs).sort(), [...ALL, 'endless'].sort());
   const shapes = new Set(), mechanics = new Set();
   for (const id of ALL) {
     const p = packs[id];
@@ -123,8 +123,8 @@ test('v9.1 赛道包：1 号原版极光保留 v7 数据，3/5 号恢复最初�
     assert.ok(p.theme.pattern && p.theme.backdrop, `${id} theme pattern/backdrop`);
     shapes.add(`${p.theme.pattern}:${p.theme.backdrop}:${p.theme.roadA}:${p.theme.skyTop}`);
   }
-  assert.equal(shapes.size, 5, '五条赛道的主题纹理/天空/路面配色必须各不相同');
-  assert.equal(mechanics.size, 5, '五条赛道的标志玩法机制必须各不相同');
+  assert.equal(shapes.size, 5, '五条核心赛道的主题纹理/天空/路面配色必须各不相同（无尽长空另见专属测试）');
+  assert.equal(mechanics.size, 5, '五条核心赛道的标志玩法机制必须各不相同（无尽长空另有星流加速）');
 
   // ---- Circuit 01: the untouched original v7 AURORA VERTIGO ----
   const aurora = packs.aurora;
@@ -320,8 +320,8 @@ test('v9.1 赛道包：1 号原版极光保留 v7 数据，3/5 号恢复最初�
 
   // ---- exported index + arena track table agree with packs ----
   const index = JSON.parse(fs.readFileSync(path.join(dataDir, 'tracks-index.json'), 'utf8'));
-  assert.deepEqual(index.order, ALL);
-  assert.deepEqual(index.tracks.map((t) => t.id), ALL);
+  assert.deepEqual(index.order, [...ALL, 'endless']);
+  assert.deepEqual(index.tracks.map((t) => t.id), [...ALL, 'endless']);
   for (const t of index.tracks) {
     const p = packs[t.id];
     const m = readManifest(t.id);
@@ -903,6 +903,6 @@ test('v9.1 运行时与联机端接线：legacy aurora 走原版管线，生成�
   assert.match(main, /_postFrame\(\{ type: 'boot', quality, shipId: this\.shipId, trackId: this\.trackId \}\)/);
 
   const service = fs.readFileSync(path.join(ROOT, 'backend', 'src', 'main', 'java', 'com', 'snowrush', 'arena', 'ArenaService.java'), 'utf8');
-  assert.match(service, /TRACK_IDS = Set\.of\("aurora", "magma", "neon", "cryo", "solar"\)/);
+  assert.match(service, /TRACK_IDS = Set\.of\("aurora", "magma", "neon", "cryo", "solar", "endless"\)/);
   assert.match(service, /out\.put\("trackId", room\.trackId\)/);
 });

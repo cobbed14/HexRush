@@ -257,6 +257,67 @@ TRACKS = [
             "armor": 0x6B4A28, "warn": 0xFF6B35,
         },
     },
+    {
+        # v11 ENDLESS HORIZON: one deliberately enormous endurance circuit, baked on a
+        # 4096² map at the same world-units-per-pixel ratio as the other five packs.
+        # Twelve long, softly undulating starway legs are joined by wide U-turn decks
+        # (radius ≈ 495 world units; over 4× the minimum radius of the v8 circuits).
+        # Only the shield capacity is raised, via physics.armorMultiplier; steering,
+        # thrust, braking, drift, item and controller code remain shared and untouched.
+        "id": "endless", "order": 6, "name": "ENDLESS HORIZON", "nameZh": "无尽长空",
+        "subtitle": "耐力天路 · 十二重无垠长弯",
+        "tagline": "为耐力而生的无垠天路：单圈约 131.4 km、预计约 6 分 05 秒，十二段超长星轨由大半径回旋串联（最小转弯半径约 495，超过常规赛道四倍），没有直角急折，也没有随机陷坑。每段长直道都设有一座 MAGLEAP 飞跃，全线二十四条星流加速带持续续能；本图座驾护甲容量提升 30%，先学保留体力，再谈跑完三圈。",
+        "shape": "serpentine", "align": "straightest",
+        "shapeParams": {"m": 12, "half": 4170.0, "dz": 1000.0, "wave": 180.0, "cycles": 1.6, "npass": 900, "narc": 200},
+        "mapSize": 4096, "worldSize": 12000.0,
+        "lapRange": [320.0, 430.0],
+        "elevation": {"base": 0.0, "terms": [
+            {"k": 4, "amp": 0.45, "phase": 0.4, "sharp": 1.3},
+            {"k": 9, "amp": 0.28, "phase": -0.8, "sharp": 1.25},
+            {"k": 2, "amp": 0.35, "phase": 1.1, "sharp": 1.4},
+        ]},
+        "pattern": "horizon", "backdrop": "horizon",
+        "halfWidth": 64.0, "arrowCount": 72,
+        "terrain": {"base": 54.0, "features": [
+            {"x": -2600, "z": -2200, "amount": -30, "rx": 3400, "rz": 2900},
+            {"x": 2500, "z": 2200, "amount": 250, "rx": 2600, "rz": 2300},
+            {"x": -2800, "z": 2600, "amount": 170, "rx": 2700, "rz": 2200},
+            {"x": 1900, "z": -2300, "amount": 130, "rx": 3200, "rz": 2200},
+        ]},
+        # One flyable leap per starway leg, 12 in total.
+        "jumps": [
+            {"name": "FIRST LIGHT", "nameZh": "初光飞跃", "tip": "第 1 段星轨 · 冲坡掠过晨光", "focus": 0.035, "arc": 154, "chord": 690, "color": 0x5CE8FF},
+            {"name": "STARFALL LEAP", "nameZh": "星陨飞跃", "tip": "第 2 段星轨 · 贴线起跳", "focus": 0.1075, "arc": 132, "chord": 640, "color": 0xFFC857},
+            {"name": "COMET ARC", "nameZh": "彗尾腾空", "tip": "第 3 段星轨 · 越过星闸", "focus": 0.1835, "arc": 146, "chord": 680, "color": 0x78E8FF},
+            {"name": "MILKY VAULT", "nameZh": "银河跃迁", "tip": "第 4 段星轨 · 全速腾空", "focus": 0.259, "arc": 126, "chord": 620, "color": 0xB39BFF},
+            {"name": "ZENITH RUSH", "nameZh": "天顶冲刺", "tip": "第 5 段星轨 · 冲上高光", "focus": 0.335, "arc": 150, "chord": 700, "color": 0x55F6D0},
+            {"name": "NEBULA SOAR", "nameZh": "星云翱翔", "tip": "第 6 段星轨 · 飞过能量闸", "focus": 0.4105, "arc": 134, "chord": 650, "color": 0xFF8AD8},
+            {"name": "ORBIT BREAK", "nameZh": "轨道突破", "tip": "第 7 段星轨 · 半程纪念碑", "focus": 0.486, "arc": 148, "chord": 690, "color": 0xFFD97A},
+            {"name": "QUASAR DIVE", "nameZh": "类星俯跃", "tip": "第 8 段星轨 · 越过光墙", "focus": 0.562, "arc": 130, "chord": 630, "color": 0x4FE0FF},
+            {"name": "EON LEAP", "nameZh": "纪元飞跃", "tip": "第 9 段星轨 · 长直道起跳", "focus": 0.6375, "arc": 146, "chord": 680, "color": 0xA8FF78},
+            {"name": "SOLAR WING", "nameZh": "耀阳之翼", "tip": "第 10 段星轨 · 向光腾空", "focus": 0.7135, "arc": 128, "chord": 625, "color": 0xFFB55C},
+            {"name": "AFTERGLOW", "nameZh": "余晖跨越", "tip": "第 11 段星轨 · 飞越金光", "focus": 0.789, "arc": 152, "chord": 700, "color": 0xFF9EDB},
+            {"name": "DAWN BREAKER", "nameZh": "破晓终跃", "tip": "第 12 段星轨 · 回旋前的最后一跃", "focus": 0.868, "arc": 140, "chord": 665, "color": 0xFFF1A8},
+        ],
+        "physics": {"armorMultiplier": 1.3},
+        "mechanic": {
+            "type": "boostPads", "id": "starstream_boost", "nameEn": "STARSTREAM BOOST", "nameZh": "星流加速",
+            "desc": "二十四条星流加速带：十二段飞跃的坡前各有一条，另外十二条布设于漫长星轨，踩中即获得 +0.9 档、1.2 秒超频推进，每条冷却 2 秒。本图独有护甲强化：护盾容量 ×1.3（+30%），同样的碰撞掉血量更低；驾驶、极速、漂移、转向与手机手柄操控完全沿用通用内核。",
+            "params": {"length": 110.0, "halfWidth": 22.0, "strength": 0.9, "holdFrames": 70, "freePads": 12},
+        },
+        "checkpoints": [
+            {"nameEn": "FIRST HORIZON", "nameZh": "初晓门", "color": 0x5CE8FF},
+            {"nameEn": "HALFWAY BEACON", "nameZh": "中途信标", "color": 0xFFC857},
+            {"nameEn": "LAST LIGHT", "nameZh": "余晖门", "color": 0xFF8AD8},
+        ],
+        "theme": {
+            "pattern": "horizon", "backdrop": "horizon",
+            "primary": 0x5CE8FF, "secondary": 0xFFB86B, "accent": 0xB39BFF, "edge": 0xFFF0D8,
+            "roadA": 0x070D1D, "roadB": 0x132747, "roadLine": 0x67E8FF,
+            "skyTop": 0x050819, "skyMid": 0x172B58, "skyBottom": 0xF2A077, "fog": 0x182646,
+            "armor": 0x182B4D, "warn": 0xFFC857,
+        },
+    },
 ]
 
 
@@ -1359,6 +1420,13 @@ def paint_maps(spec, route, terrain, ramp_list, barrier_list, half_width, width_
 # Per-track build
 # --------------------------------------------------------------------------- #
 def build_track(spec):
+    global MAP, WORLD, RATIO
+    old_grid = (MAP, WORLD, RATIO)
+    # Packs may opt into a larger physical world / baked map. All coordinate-based
+    # helpers below read these module globals, so scope the override to this track.
+    MAP = int(spec.get("mapSize", 2048))
+    WORLD = float(spec.get("worldSize", 6000.0))
+    RATIO = MAP / WORLD
     tid = spec["id"]
     print(f"\n=== {tid} · {spec['name']} / {spec['nameZh']} ===")
     dense = shape_dense(spec["shape"], spec.get("shapeParams"))
@@ -1391,11 +1459,13 @@ def build_track(spec):
     lap_sec = lap_estimate(route)
     print(f"  route: N={n} lap={arc_len:.1f} spacing={arc_len / n:.2f} minR={rad.min():.1f} minSep={min_sep:.1f} est={lap_sec:.1f}s")
     print(f"  bounds x[{xmin:.0f},{xmax:.0f}] z[{zmin:.0f},{zmax:.0f}] width_px={width_px} halfWidth={half_width:.2f}")
-    assert xmin > -2500 and xmax < 2500 and zmin > -2500 and zmax < 2500, "route leaves the map envelope"
+    bound = WORLD / 2.0 - 200.0
+    assert xmin > -bound and xmax < bound and zmin > -bound and zmax < bound, "route leaves the map envelope"
     assert float(rad.min()) >= 118.0, f"min radius {rad.min():.1f} too tight"
     assert min_sep >= 2.0 * half_width + 40.0, f"route self clearance {min_sep:.1f} too small"
     assert arc_len > 20000.0, f"lap too short ({arc_len:.0f})"
-    assert LAP_MIN_SEC <= lap_sec <= LAP_MAX_SEC, f"{tid}: estimated lap {lap_sec:.1f}s outside {LAP_MIN_SEC}-{LAP_MAX_SEC}s"
+    lap_min, lap_max = spec.get("lapRange", (LAP_MIN_SEC, LAP_MAX_SEC))
+    assert lap_min <= lap_sec <= lap_max, f"{tid}: estimated lap {lap_sec:.1f}s outside {lap_min}-{lap_max}s"
 
     elev = make_elevation(spec, arc_len)
     route_y = np.array([float(elev["at"](i / float(n))) for i in range(n)] + [float(elev["at"](0.0))], dtype=np.float64)
@@ -1621,6 +1691,7 @@ def build_track(spec):
         "nameZh": spec["nameZh"], "shape": spec["shape"], "shapeParams": spec.get("shapeParams", {}),
         "lapLength": round(arc_len, 1), "lapEstimateSec": round(lap_sec, 1),
         "samples": n, "sampleStep": round(arc_len / n, 2),
+        "mapSize": MAP, "worldSize": WORLD,
         "minRadius": round(float(rad.min()), 1), "minSelfClearance": round(min_sep, 1),
         "halfWidth": round(half_width, 2), "widthPx": width_px,
         "bounds": {"x": [round(xmin, 1), round(xmax, 1)], "z": [round(zmin, 1), round(zmax, 1)]},
@@ -1664,6 +1735,7 @@ def build_track(spec):
     for dv in dividers:
         print(f"    {dv['id']}: side={dv['side']:+d} station={dv['station']:.4f} dist={dv['gridDistance']:.1f} "
               f"inner={dv['inner']} outer={dv['outer']} radius={dv['radius']} px={stats['dividerPixels'][dv['id']]}")
+    MAP, WORLD, RATIO = old_grid
     return pack, manifest, arc_len
 
 
@@ -1688,7 +1760,7 @@ def write_outputs(packs, manifests, preview_items):
     PREVIEWS.mkdir(parents=True, exist_ok=True)
 
     js = [
-        "/* AUTO-GENERATED by tools/build-tracks.py — v8 FIVE FUTURE CIRCUIT PACKS. */",
+        "/* AUTO-GENERATED by tools/build-tracks.py — v8/v11 FUTURE CIRCUIT PACKS (five star circuits + ENDLESS HORIZON). */",
         "/* Do not edit by hand: re-run `python tools/build-tracks.py`. */",
         "window.HEXRUSH_TRACK_PACKS = " + json.dumps(_nz({p["id"]: p for p in packs}), separators=(",", ":"), ensure_ascii=False) + ";",
         "",
@@ -1704,6 +1776,7 @@ def write_outputs(packs, manifests, preview_items):
             "id": p["id"], "order": p["order"], "name": p["name"], "nameZh": p["nameZh"],
             "subtitle": p["subtitle"], "tagline": p["tagline"],
             "lapLength": p["lapLength"], "lapEstimateSec": p["lapEstimateSec"], "halfWidth": p["halfWidth"],
+            "mapSize": p.get("mapSize", 2048), "worldSize": p.get("worldSize", 6000.0),
             "style": p["theme"]["pattern"], "backdrop": p["theme"]["backdrop"],
             "accents": ["#" + format(p["theme"]["primary"], "06x"), "#" + format(p["theme"]["secondary"], "06x"), "#" + format(p["theme"]["accent"], "06x")],
             "road": ["#" + format(p["theme"]["roadA"], "06x"), "#" + format(p["theme"]["roadB"], "06x")],
@@ -1730,6 +1803,7 @@ def write_outputs(packs, manifests, preview_items):
             "name": p["name"], "nameZh": p["nameZh"],
             "subtitle": p["subtitle"], "tagline": p["tagline"],
             "lapLength": p["lapLength"], "lapEstimateSec": p["lapEstimateSec"], "halfWidth": p["halfWidth"],
+            "mapSize": p.get("mapSize", 2048), "worldSize": p.get("worldSize", 6000.0),
             "style": p["theme"]["pattern"], "backdrop": p["theme"]["backdrop"],
             "accents": [col("primary"), col("secondary"), col("accent")],
             "road": [col("roadA"), col("roadB")],

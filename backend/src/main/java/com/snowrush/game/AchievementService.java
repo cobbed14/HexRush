@@ -22,7 +22,7 @@ import java.util.Set;
  *
  * <p>星星模型：每条赛道的每个赛制（单圈冲刺 / 三圈正赛 / 极速大奖赛）各自按该赛道该赛制的
  * 「个人最佳完赛总用时」评 0–3 星（用时 ≤ 3★ 阈值 3 星，≤ 2★ 2 星，≤ 1★ 1 星，更慢 0 星）。
- * 每条赛道 3 赛制 × 3 星 = 9 星，五条赛道总产出 45 星。星星不单独落库，由 race_record 按
+ * 每条赛道 3 赛制 × 3 星 = 9 星，六条赛道总产出 54 星。星星不单独落库，由 race_record 按
  * (track, mode) 的个人最佳实时派生：成绩变快只加星，不扣星，不重复发星；已花费 = user_skin.price_paid
  * 之和；可用余额 = 已获得 - 已花费。</p>
  *
@@ -30,7 +30,7 @@ import java.util.Set;
  * 1★≈1.207× 单圈估算；三圈 3★≈0.944×、2★≈1.042×、1★≈1.207×（3×单圈估算）；专业三圈 3★≈0.927×、
  * 2★≈1.025×、1★≈1.175×。aurora 保留 v7.2 原始阈值不变，其余四条按各自 lapEstimateSec 取整到秒。</p>
  *
- * <p>飞艇定价（v9.1）：五条赛道总产出 45 星，收费飞艇价格逐艘严格递增且留 1 星余量：
+ * <p>飞艇定价（v9.1）：六条赛道总产出 54 星，收费飞艇价格逐艘严格递增且留 10 星余量：
  * feisar 0（免费）/ overtone 4 / xstarfighter 8 / fighter 13 / ship03 19，合计 44 星。</p>
  */
 @Service
@@ -59,12 +59,12 @@ public class AchievementService {
     public record SkinDef(String id, String name, int price) {}
 
     /**
-     * 星级阈值表：赛道 id → 赛制 → 阈值。顺序即展示顺序（aurora, magma, neon, cryo, solar）。
+     * 星级阈值表：赛道 id → 赛制 → 阈值。顺序即展示顺序（aurora, magma, neon, cryo, solar, endless）。
      * 必须与 desktop/offline-store.cjs 的 STAR_RULES 逐项一致（tests 校验）。
      */
     public static final Map<String, Map<String, StarRule>> STAR_RULES = buildStarRules();
 
-    /** 飞艇价格（★）：0 / 4 / 8 / 13 / 19，逐艘严格递增，合计 44 ≤ 45 总产出。 */
+    /** 飞艇价格（★）：0 / 4 / 8 / 13 / 19，逐艘严格递增，合计 44 ≤ 54 总产出。 */
     public static final Map<String, SkinDef> SKINS = buildSkins();
 
     /** 免费原厂艇：默认拥有，不可兑换。 */
@@ -96,6 +96,11 @@ public class AchievementService {
                 new StarRule(102_000L, 89_000L, 81_000L),
                 new StarRule(308_000L, 266_000L, 241_000L),
                 new StarRule(300_000L, 262_000L, 237_000L)));
+        // v11 ENDLESS HORIZON 无尽长空：131.4 km / 预计 6:05 的耐力图，档位留出长距离容错。
+        tracks.put("endless", modeRules(
+                new StarRule(600_000L, 480_000L, 420_000L),
+                new StarRule(1_800_000L, 1_440_000L, 1_260_000L),
+                new StarRule(1_740_000L, 1_380_000L, 1_200_000L)));
         // 与 TrackCatalog 的赛道顺序/集合保持一致
         if (!tracks.keySet().equals(new LinkedHashSet<>(TrackCatalog.IDS))) {
             throw new IllegalStateException("STAR_RULES 赛道集合必须与 TrackCatalog.IDS 一致");
@@ -116,7 +121,7 @@ public class AchievementService {
 
     private static Map<String, SkinDef> buildSkins() {
         Map<String, SkinDef> map = new LinkedHashMap<>();
-        // 顺序与 client/src/ship-catalog.js 的 SHIPS 保持一致；价格逐艘严格递增，合计 44 / 45
+        // 顺序与 client/src/ship-catalog.js 的 SHIPS 保持一致；价格逐艘严格递增，合计 44 / 54
         map.put("feisar", new SkinDef("feisar", "Feisar", 0));
         map.put("overtone", new SkinDef("overtone", "Overtone", 4));
         map.put("xstarfighter", new SkinDef("xstarfighter", "X-Star", 8));
@@ -160,7 +165,7 @@ public class AchievementService {
         return GameService.MODES.size() * STARS_PER_MODE;
     }
 
-    /** 星星总产出 = 每赛道产出 × 赛道数（5 × 9 = 45）。 */
+    /** 星星总产出 = 每赛道产出 × 赛道数（6 × 9 = 54）。 */
     public int totalStars() {
         return trackCount() * maxStarsPerTrack();
     }

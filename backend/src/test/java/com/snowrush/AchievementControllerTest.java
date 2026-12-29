@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.*;
  *  - POST /api/scores：单机完赛成绩提交（带 track，缺省 aurora），返回赛道/名次/积分/星级；
  *  - GET  /api/leaderboard?track=&mode=：按「赛道 × 赛制」隔离且按用时升序的排行榜；
  *  - GET  /api/best?track=&mode=、/api/me/records?track=&mode=：按赛道隔离的个人最佳与记录；
- *  - GET  /api/achievements、GET /api/shop：五条赛道 × 三赛制阈值、星星余额与皮肤固定价格；
+ *  - GET  /api/achievements、GET /api/shop：六条赛道 × 三赛制阈值、星星余额与皮肤固定价格；
  *  - POST /api/shop/unlock：用星星兑换飞艇，错误分支走统一 {type:"error", message} 结构。
  */
 @ActiveProfiles("test")
@@ -96,25 +96,25 @@ class AchievementControllerTest {
     }
 
     @Test
-    void freshAccountHas45ProducibleStarsAcrossFiveTracksAndFixedPrices() {
+    void freshAccountHas54ProducibleStarsAcrossSixTracksAndFixedPrices() {
         String token = register("ach_api_new");
         var ach = get("/api/achievements", token);
         assertEquals(HttpStatus.OK, ach.getStatusCode());
         Map body = ach.getBody();
-        assertEquals(5, body.get("trackCount"));
+        assertEquals(6, body.get("trackCount"));
         assertEquals(9, body.get("maxStarsPerTrack"));
-        assertEquals(45, body.get("totalStars"));
+        assertEquals(54, body.get("totalStars"));
         assertEquals(0, body.get("earnedStars"));
         assertEquals(0, body.get("balanceStars"));
 
         List<Map> tracks = (List<Map>) body.get("tracks");
-        assertEquals(List.of("aurora", "magma", "neon", "cryo", "solar"),
-                tracks.stream().map(t -> t.get("track")).toList(), "五条赛道按展示顺序返回");
+        assertEquals(List.of("aurora", "magma", "neon", "cryo", "solar", "endless"),
+                tracks.stream().map(t -> t.get("track")).toList(), "六条赛道按展示顺序返回");
         assertTrue(tracks.stream().allMatch(t -> ((Number) t.get("maxStars")).intValue() == 9
                 && ((Number) t.get("earnedStars")).intValue() == 0));
 
         List<Map> modes = (List<Map>) body.get("modes");
-        assertEquals(15, modes.size(), "5 赛道 × 3 赛制");
+        assertEquals(18, modes.size(), "6 赛道 × 3 赛制");
         // 每条赛道三条模式顺序固定为 sprint/circuit/grandprix，且带 track 字段与三档阈值
         for (int i = 0; i < tracks.size(); i++) {
             Map tr = tracks.get(i);

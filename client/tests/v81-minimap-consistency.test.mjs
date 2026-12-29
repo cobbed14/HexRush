@@ -42,7 +42,7 @@ function distToRoute(route, x, z) {
 }
 
 test('小地图数据源：arena-tracks.json 每条赛道与赛道包逐项一致（无缺失、无错位）', () => {
-  assert.deepEqual(ids, ['aurora', 'magma', 'neon', 'cryo', 'solar']);
+  assert.deepEqual(ids, ['aurora', 'magma', 'neon', 'cryo', 'solar', 'endless']);
   for (const id of ids) {
     const a = arena.tracks[id];
     const p = packs[id];
@@ -182,7 +182,7 @@ test('脉冲门带局部坐标系且与行进方向同向（缺 tx/tz 会让穿�
   assert.match(tp, /ensureFrame\(pgs\[i\]\)/);
 });
 
-test('小地图绘制覆盖全部要素类型，并可对五条赛道无异常渲染', () => {
+test('小地图绘制覆盖全部要素类型，并可对六条赛道无异常渲染', () => {
   const map = read(client, 'public', 'arena', 'js', 'map.js');
   assert.match(map, /_drawFeatures\(layout, hero\)/);
   for (const marker of ['track.dividers', 'track.boosts', 'track.hazards', 'track.pulseGates', 'track.jumpRamps', 'track.barriers', 'track.arrows']) {

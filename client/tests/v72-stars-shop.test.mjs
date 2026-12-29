@@ -181,7 +181,7 @@ test('UI：大厅展示赛道级星级阈值/星星钱包，排行榜先选地�
   assert.match(ui, /星星总产出 \$\{ach\.totalStars\} ★ = \$\{ach\.trackCount\} 赛道 × 3 赛制 × 3 星/);
 });
 
-test('配色/入口：五条赛道元数据与对称还原；飞艇固定递增定价（0/4/8/13/19）前后端与离线版一致', () => {
+test('配色/入口：六条赛道元数据与对称还原；飞艇固定递增定价（0/4/8/13/19）前后端与离线版一致', () => {
   // 与 backend AchievementService.SKINS 保持同一顺序：feisar, overtone, xstarfighter, fighter, ship03
   const catalog = read('src', 'ship-catalog.js');
   const ids = [...catalog.matchAll(/^\s*id: '([a-z0-9]+)',/gm)].map((m) => m[1]);
@@ -191,15 +191,15 @@ test('配色/入口：五条赛道元数据与对称还原；飞艇固定递增�
   const defs = [...svc.matchAll(/map\.put\("([a-z0-9]+)", new SkinDef\("[a-z0-9]+", "[^"]+", (\d+)\)\)/g)]
     .map((m) => [m[1], Number(m[2])]);
   assert.deepEqual(defs, [['feisar', 0], ['overtone', 4], ['xstarfighter', 8], ['fighter', 13], ['ship03', 19]]);
-  assert.equal(defs.reduce((a, b) => a + b[1], 0), 44, '收费飞艇总价 44★，总产出 45★ 留 1★ 余量');
+  assert.equal(defs.reduce((a, b) => a + b[1], 0), 44, '收费飞艇总价 44★，总产出 54★ 留 10★ 余量');
   for (let i = 1; i < defs.length; i++) assert.ok(defs[i][1] > defs[i - 1][1], '每艘飞艇所需星星数逐艘严格递增');
 
-  // 后端 STAR_RULES：5 赛道 × 3 赛制（每条阈值一行 StarRule），赛道顺序与 TrackCatalog 一致
-  assert.deepEqual(TRACKS.map((t) => t.id), ['aurora', 'magma', 'neon', 'cryo', 'solar']);
+  // 后端 STAR_RULES：6 赛道 × 3 赛制（每条阈值一行 StarRule），赛道顺序与 TrackCatalog 一致
+  assert.deepEqual(TRACKS.map((t) => t.id), ['aurora', 'magma', 'neon', 'cryo', 'solar', 'endless']);
   for (const track of TRACKS.map((t) => t.id)) {
     assert.match(svc, new RegExp(`tracks\\.put\\("${track}", modeRules\\(`), `后端须为 ${track} 配置 3 赛制阈值`);
   }
-  assert.equal((svc.match(/new StarRule\(/g) || []).length, 15, '5 赛道 × 3 赛制 = 15 条阈值');
+  assert.equal((svc.match(/new StarRule\(/g) || []).length, 18, '6 赛道 × 3 赛制 = 18 条阈值');
   assert.match(svc, /return trackCount\(\) \* maxStarsPerTrack\(\);/);
   const offline = fs.readFileSync(path.join(ROOT, 'desktop', 'offline-store.cjs'), 'utf8');
   for (const [id, price] of defs) {

@@ -384,7 +384,7 @@ class ArenaServiceTest {
         assertEquals("neon", started.path("trackId").asText(), "发车消息必须携带房间赛道");
         assertEquals("neon", started.path("room").path("trackId").asText());
 
-        for (String id : new String[]{"aurora", "magma", "neon", "cryo", "solar"}) {
+        for (String id : new String[]{"aurora", "magma", "neon", "cryo", "solar", "endless"}) {
             assertEquals(id, ((Map<?, ?>) arena.createRoom("P-" + id, 1, 0, id, "feisar").get("room")).get("trackId"));
         }
         assertEquals("aurora", ((Map<?, ?>) arena.createRoom("Default", 1, 0).get("room")).get("trackId"), "旧 3 参入口默认 aurora");

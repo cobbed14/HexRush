@@ -12,7 +12,7 @@ export const CONFIG = {
       code: 'SPRINT',
       label: '单圈冲刺',
       en: 'ONE-LAP SPRINT',
-      desc: '一圈定胜负。新秀调校：1 号原版 AURORA VERTIGO 极光回旋为 32.1 km 初代深空天轨（两座分流岛 + 四段原版 MAGLEAP 飞坡）；3 号 NEON METROPOLIS 霓虹都会（棋盘街区高架）与 5 号 DUNE EMPIRE 流金沙海（六瓣回旋沙丘花环）为完全对称的初版布局；2 号 CINDER CALDERA 赤焰火山与 4 号 VERDANT MAW 幽林秘境为随机生成的非对称赛道（2 号沿用原版飞跃与分流岛模式）。',
+      desc: '一圈定胜负。新秀调校：1 号原版 AURORA VERTIGO 极光回旋为 32.1 km 初代深空天轨（两座分流岛 + 四段原版 MAGLEAP 飞坡）；3 号 NEON METROPOLIS 与 5 号 DUNE EMPIRE 为完全对称布局；2 号 CINDER CALDERA 与 4 号 VERDANT MAW 为随机生成的非对称赛道；6 号 ENDLESS HORIZON 无尽长空是一圈 131.4 km 的耐力天路，十二段超长弯道均以大半径回旋衔接，无直角急折，星流加速带与十二座飞跃遍布全线，专属护甲容量 +30%。',
       laps: 1,
       difficulty: 0,
       tune: '新秀调校',
@@ -32,7 +32,7 @@ export const CONFIG = {
       code: 'GRAND PRIX',
       label: '极速大奖赛',
       en: 'GRAND PRIX · PRO TUNE',
-      desc: '三圈专业调校：极速更高、漂移转向更敏捷、护盾损伤更低。适合已经把五条赛道的标志玩法、四段飞跃与坡顶线路记熟的车手。',
+      desc: '三圈专业调校：极速更高、漂移转向更敏捷、护盾损伤更低。适合已经把六条赛道的标志玩法与坡顶线路记熟的车手——无尽长空三圈约 394 km，是耐力与专注力的终极考场。',
       laps: 3,
       difficulty: 1,
       tune: '专业调校',
@@ -96,11 +96,12 @@ export function getModeConfig(key) {
   return CONFIG.modes[key] || CONFIG.modes.circuit;
 }
 
-// v9.1 五条赛道（与 client/public/hexgl/data/arena-tracks.json / tracks-index.json 同源）。
+// v11 六条赛道（与 client/public/hexgl/data/arena-tracks.json / tracks-index.json 同源）。
 // 1 号 = v7.6 备份原样导入的原始 AURORA VERTIGO（极光回旋，legacy 管线）；
 // 3 号 NEON METROPOLIS（grid 棋盘街区）与 5 号 DUNE EMPIRE（rose 六瓣花环）为与最初版本完全对称的布局；
 // 2 号 CINDER CALDERA 与 4 号 VERDANT MAW 为固定种子随机生成的非对称赛道（种子 20261226 仅 magma 沿用
-// 原版飞跃与分流岛障碍模式）。所有赛制共享同一赛道选择：?track=aurora|magma|neon|cryo|solar。
+// 原版飞跃与分流岛障碍模式）。6 号 ENDLESS HORIZON 为 v11 耐力天路。
+// 所有赛制共享同一赛道选择：?track=aurora|magma|neon|cryo|solar|endless。
 export const TRACKS = Object.freeze([
     {
     id: 'aurora', order: 1, name: 'AURORA VERTIGO', nameZh: '极光回旋',
@@ -146,6 +147,15 @@ export const TRACKS = Object.freeze([
     lapKm: 22.0, lapSec: 85.3, jumps: 4, arrows: 31,
     mechanicId: 'sand_pits', mechanicKind: 'hazards', mechanicZh: '流沙陷坑', mechanicEn: 'SAND PITS',
     mechanicDesc: '六个流沙陷坑（80×20 世界单位）位于急弯外侧的宽线上：驶入后每帧被拖慢 1.6 档/秒（最低保留 0.35 档），贴内线过弯可完全避开。',
+  },
+  {
+    id: 'endless', order: 6, name: 'ENDLESS HORIZON', nameZh: '无尽长空',
+    subtitle: '耐力天路 · 十二重无垠长弯',
+    tagline: '为耐力而生的无垠天路：单圈约 131.4 km、预计约 6 分 05 秒，十二段超长星轨由大半径回旋串联（最小转弯半径约 495，超过常规赛道四倍），没有直角急折，也没有随机陷坑。每段长直道都设有一座 MAGLEAP 飞跃，全线二十四条星流加速带持续续能；本图座驾护甲容量提升 30%，先学保留体力，再谈跑完三圈。',
+    accent: '#5ce8ff', accent2: '#ffb86b', accent3: '#b39bff',
+    lapKm: 131.4, lapSec: 365.1, jumps: 12, arrows: 90, armorBonusPct: 30,
+    mechanicId: 'starstream_boost', mechanicKind: 'boostPads', mechanicZh: '星流加速', mechanicEn: 'STARSTREAM BOOST',
+    mechanicDesc: '耐力天路专属规则：24 条星流加速带（+0.9 档、1.2 秒，冷却 2 秒）；12 座 MAGLEAP 星轨飞跃；护甲容量 ×1.3（+30%）。转向、极速、漂移与手柄输入不变。',
   },
 ]);
 export const DEFAULT_TRACK_ID = 'aurora';

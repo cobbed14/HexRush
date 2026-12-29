@@ -729,6 +729,12 @@ class ArenaApp {
     }
   }
 
+  _shieldCap() {
+    // v11: arena HUD / controller telemetry carry absolute shield points (100 normally, 130 on ENDLESS HORIZON).
+    const m = Number(this.track?.physics?.armorMultiplier);
+    return Math.max(100, Math.min(200, Math.round(100 * (Number.isFinite(m) && m > 0 ? m : 1))));
+  }
+
   _sendControllerTelemetry(t, now = Date.now()) {
     const race = this.race;
     if (!race.active || !race.started || !this.phone.connected || !this.ws.isOpen || !this._socketHello) return;
@@ -744,7 +750,7 @@ class ArenaApp {
       lap: clamp(Math.round(Number(t?.lap) || 1), 0, 20),
       maxLaps: clamp(Number(race.laps) || 1, 1, 20),
       speed: clamp(Math.round(Number(t?.speed) || 0), 0, 2000),
-      shield: clamp(Math.round(Number(t?.shield ?? 100)), 0, 100),
+      shield: clamp(Math.round(Number(t?.shield ?? 100)), 0, this._shieldCap()),
       driftActive: !!t?.drifting,
       driftCharge: clamp(Number(t?.driftCharge) || 0, 0, 1),
       impact, impactId: impact ? this._impactSequence : 0, intensity: impact ? 1 : 0,
@@ -1287,7 +1293,7 @@ class ArenaApp {
       x: round(t.x, 2), y: round(t.y, 2), z: round(t.z, 2),
       yaw: round(t.yaw, 4), roll: round(t.roll, 3),
       speedKph: Math.max(0, Math.round(Number(t.speed) || 0)),
-      shield: Math.max(0, Math.min(100, Math.round(Number(t.shield) || 0))),
+      shield: Math.max(0, Math.min(this._shieldCap(), Math.round(Number(t.shield) || 0))),
       lap: clamp(Math.round(Number(t.lap) || 1), 1, race.laps),
       checkpoint: clamp(Math.round(Number(t.checkpoint) || 0), 0, this.track?.checkpoints?.length || 3),
       drifting: !!t.drifting,
@@ -1303,8 +1309,9 @@ class ArenaApp {
     this.el.hudSpeed.textContent = String(speed).padStart(3, '0');
     this.el.hudLap.textContent = `${clamp(Math.round(Number(t?.lap) || 1), 1, laps)}/${laps}`;
     this.el.hudTime.textContent = formatRaceTime(t?.timeMs || 0);
-    const shield = clamp(Math.round(Number(t?.shield ?? 100)), 0, 100);
-    this.el.hudShieldBar.style.width = `${shield}%`;
+    const shieldCap = this._shieldCap();
+    const shield = clamp(Math.round(Number(t?.shield ?? 100)), 0, shieldCap);
+    this.el.hudShieldBar.style.width = `${Math.max(0, Math.min(100, shield / shieldCap * 100))}%`;
     this.el.hudShieldText.textContent = String(shield);
     const drift = clamp(Number(t?.driftCharge) || 0, 0, 1);
     this.el.hudDriftBar.style.width = `${Math.round(drift * 100)}%`;
