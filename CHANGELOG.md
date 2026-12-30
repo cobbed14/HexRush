@@ -2,6 +2,28 @@
 
 All notable changes to HexRush are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/) and the project uses Conventional Commits.
 
+## [Desktop 0.6.0] - 2026-12-30
+
+### Added
+- **Embedded admin login & dual console** in the desktop app: the driver login dialog gains an「管理员登录」tab; only after a verified `/admin/login` session does `#admin-panel` render the 9 console entries (用户中心 / 收银台 / 游戏主页 / 用户管理 / 游戏信息 / 成绩记录 / 公告管理 / 修改密码 / 运营端), opened in an in-app `WebContentsView` console window; logout closes the window and clears the session. The embedded Spring Boot backend auto-starts on `127.0.0.1:18380` (gateway `19380`), with data under Electron `userData/admin-server` (H2 MySQL mode).
+- **Unified single-player backend** (`desktop/local-backend.cjs` + `LocalImportController/Service`): single-player `/api/*` is proxied to the embedded backend (same H2 database as the admin console). Users registered in the game homepage appear immediately in admin「用户管理」; admin edits (nickname / points / ship / volume / ban) apply to the game API immediately. Legacy `offline-profile.json` is imported idempotently on first launch without passwords; the first login with the old password claims the placeholder hash via desktop scrypt → BCrypt. `/api/internal/legacy/import|claim` require loopback + a per-launch random `X-Legacy-Token` (`SNOWRUSH_LEGACY_TOKEN`, never persisted or logged).
+- Mock payment → real shop entitlement linkage (`/api/shop` shows `owned=true`, no star cost), ops metrics/reconciliation/log pages, game-info page, account & cashier pages, admin password page, role-based admin permissions and audit log.
+- GitHub Release [v0.6.0-desktop-unified](https://github.com/cobbed14/SnowRush/releases/tag/v0.6.0-desktop-unified) with `HexRush-Setup-0.6.0-win32-x64.exe` (244,388,376 bytes, SHA-256 `c7e86dd6db1cfca4e71201619cefc456020f9031ed7c17eb95e2961043e92e2c`) and its `.sha256` sidecar.
+
+### Fixed
+- **Blurry single-player rendering**: a missing `?quality=` query was parsed as `Number(null) === 0` and silently selected quality 0 (half resolution, no supersampling). `parseQualityParam` now maps absent/blank/invalid values to the default quality 2 while preserving explicit 0–3 values; the packaged build reports `quality=2, renderWidth=2560, renderHeight=1440, renderPixelRatio=2` without a query parameter.
+- Admin console could not see users registered on the single-player homepage (local JSON store vs. backend H2); fixed by unifying single-player data on the embedded backend.
+- Cross-site POST origin checks (403), `X-Frame-Options: DENY`, `nosniff`, and `/favicon.ico` no longer 404s.
+
+### Verification
+- Automated: backend 66, client 91, controller 62, desktop 54 → **273/273**.
+- Packaged `win-unpacked` CDP E2E: admin console **22/22**; unified backend & default quality **19/19**.
+- Installer built with electron-builder 26.18.0 (`nsis`, x64), app 0.6.0, bundled `snowrush-backend-0.1.0.jar` SHA-256 `46114b91173a6e3201e5f93385282e4decfd5da24cdeb8e4ae15aec2d6d1c813` (identical to the Maven build); unsigned (same as v0.5.0).
+
+### Repo hygiene
+- `.gitignore` now excludes `desktop/dist-installer*/`, `desktop/runtime/`, `desktop/app/game/`, `desktop/dist/`, `desktop/out/`, `scripts/**/runtime-data/`, `restore-stage*/`, `*.log`, H2 database files, `jwt.secret`, `keystore.p12`.
+- Removed tracked local secrets `backend/src/main/resources/keystore.p12` and `controller/certs/dev-{cert,key}.pem`; the old web bundle was replaced by the rebuilt `index-BcrWaO6j.js` / `index-CM7Cr0o9.css`.
+
 ## [Desktop 0.5.0] - 2026-12-29
 
 ### Added

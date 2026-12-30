@@ -1,4 +1,4 @@
-# HexRush 极速光轨 · v11.1.0 玩法 + 桌面版 0.5.0「一个安装包、一个入口、局域网直接联机」
+# HexRush 极速光轨 · v11.1.0 玩法 + 桌面版 0.6.0「内嵌管理员控制台 · 单人统一后端 · 默认高画质」
 
 ## v11.1.0 新地图：ENDLESS HIGHWAY 无尽公路 · 沙漠巴士式的单向长途
 
@@ -10,15 +10,23 @@
 
 ## ⬇️ 立即下载（Windows x64）
 
-<a href="https://github.com/cobbed14/SnowRush/releases/download/v0.5.0-desktop-highway/HexRush-Setup-0.5.0-win32-x64.exe">
-  <img src="https://img.shields.io/badge/Download-HexRush_v0.5.0_Windows_x64-54e8ff?style=for-the-badge&logo=windows&logoColor=white" alt="下载 HexRush 桌面版 v0.5.0 安装包" />
+<a href="https://github.com/cobbed14/SnowRush/releases/download/v0.6.0-desktop-unified/HexRush-Setup-0.6.0-win32-x64.exe">
+  <img src="https://img.shields.io/badge/Download-HexRush_v0.6.0_Windows_x64-54e8ff?style=for-the-badge&logo=windows&logoColor=white" alt="下载 HexRush 桌面版 v0.6.0 安装包" />
 </a>
 
-**一键安装包（推荐，v0.5.0 · 含 v11.1.0 无尽公路）**：[HexRush-Setup-0.5.0-win32-x64.exe](https://github.com/cobbed14/SnowRush/releases/download/v0.5.0-desktop-highway/HexRush-Setup-0.5.0-win32-x64.exe) · **233.04 MB** · 内置 Java 运行时与联机后端，玩家无需安装其它软件。[查看 Release 说明](https://github.com/cobbed14/SnowRush/releases/tag/v0.5.0-desktop-highway) · [校验值 SHA-256](https://github.com/cobbed14/SnowRush/releases/download/v0.5.0-desktop-highway/HexRush-Setup-0.5.0-win32-x64.exe.sha256)：`a751b8cc8caf28b1c3ad1eba71916741257c29a2884497e37df2db1adb521f4a`
+**一键安装包（推荐，v0.6.0 · 内嵌管理员控制台 + 单人统一后端 + 默认高画质）**：[HexRush-Setup-0.6.0-win32-x64.exe](https://github.com/cobbed14/SnowRush/releases/download/v0.6.0-desktop-unified/HexRush-Setup-0.6.0-win32-x64.exe) · **233.07 MB** · 内置 Java 运行时、内嵌后端与管理控制台，玩家无需安装其它软件。[查看 Release 说明](https://github.com/cobbed14/SnowRush/releases/tag/v0.6.0-desktop-unified) · [校验值 SHA-256](https://github.com/cobbed14/SnowRush/releases/download/v0.6.0-desktop-unified/HexRush-Setup-0.6.0-win32-x64.exe.sha256)：`c7e86dd6db1cfca4e71201619cefc456020f9031ed7c17eb95e2961043e92e2c`
 
-> Windows 10/11 x64 · 首次安装需允许一次管理员授权（用于写入防火墙联机规则）。安装包暂未代码签名，若 SmartScreen 提示未知发布者，请点「更多信息 → 仍要运行」。安装后把同一个安装包发给朋友；同一 Wi-Fi / 路由器下，一人点「创建局域网房间」，其他人打开 HexRush 即可在主菜单自动发现并加入。
+> Windows 10/11 x64 · 首次安装需允许一次管理员授权（用于写入防火墙联机规则）。安装包暂未代码签名，若 SmartScreen 提示未知发布者，请点「更多信息 → 仍要运行」。安装后把同一个安装包发给朋友；同一 Wi-Fi / 路由器下，一人点「创建局域网房间」，其他人打开 HexRush 即可在主菜单自动发现并加入。旧版 `%APPDATA%\hexrush-desktop` 离线存档首次启动自动迁移到内嵌后端（保留原密码）。
 
 基于开源 [HexGL](https://github.com/BKcore/HexGL) 的局域网多人竞技竞速游戏。v7.1 保留单机竞速、账号与排行榜，同时把联机模式升级为 **电脑显示并驾驶、手机只做本机玩家的陀螺仪手柄**；v7.2 新增四艘来自素材包的飞船与五选一选船界面；v7.3 将选船图全部改为高科技未来感渲染、以 `spaceship_3.zip` 新模型替换第四艘 Fighter，并把三个检查点全部改到飞跃近道（shortcut）出口之后；v7.4 重设计第五艘飞船为双环推进宽翼战舰，单机 HUD 加入实时战术地图与 3 艘纯视觉幽灵对手，整体美术由像素风切换为深青蓝全息深空风；v7.5 新增 `desktop/` 独立离线桌面版：Electron 壳内置本地静态服务与离线单机 API，双击 `HexRush.exe` 即可脱离浏览器与后端，在 1280×720 窗口里以与参考截图同一套 WebGL 渲染栈游玩单机；v7.6 为其加入**在线模式**：桌面端通过本地反向代理与 WebSocket 中继连接现有 Java 后端（后端与数据库零改动、无迁移），支持线上排行榜、联机大厅建房/加入、同步发车与单机手机体感配对；默认仍为离线模式（离线单机手机手柄由 v8.4 内置配对服务提供）。
+
+## 桌面版 0.6.0：内嵌管理员控制台 · 单人统一后端 · 默认高画质
+
+- **管理员登录入口**：游戏页「车手登录」弹窗新增「管理员登录」标签页；**仅管理员登录成功后**才出现「用户端 / 管理端」9 个入口（用户中心、收银台、游戏主页、用户管理、游戏信息、成绩记录、公告管理、修改密码、运营端），点击在应用内控制台窗口（`WebContentsView` + 左侧导航 + 顶栏）打开，退出即关窗清会话。内嵌 Java 后端自动启动于 `127.0.0.1:18380`（网关 `19380`），默认管理员 `admin / admin123`（请尽快改密）。
+- **单人模式与管理员控制台共用同一个 H2 数据库**：在游戏主页注册的用户，管理端「用户管理」立即可见；管理端改昵称/游戏属性/积分、封禁/解封、改游戏信息对游戏端即时生效。旧版 `%APPDATA%\hexrush-desktop\offline-profile.json` 首次启动自动迁移并保留原密码（首次用旧密码登录时由桌面端 scrypt 校验并升级为 BCrypt）。
+- **修复单人游戏画面模糊**：网页入口缺省 `?quality=` 时曾被 `Number(null) === 0` 误判为 0 档低画质（半分辨率、无超采样）；现缺省/空串/非法值统一回退默认高画质 2 档（打包版实测 `quality=2`、`renderWidth=2560`、`renderHeight=1440`、`renderPixelRatio=2`），显式 0–3 档保持原行为。
+- **其它**：模拟支付成功写入真实皮肤商店归属（`/api/shop` 即时 `owned=true`，不消耗成就星）；运营端 DB/Netty 状态、活跃 WS、在线房间、订单/对账/日志；游戏信息页、用户中心与模拟收银台、管理员改密页、角色权限（SUPER_ADMIN / USER_ADMIN / OPS）与操作审计；跨站 POST 403、`X-Frame-Options: DENY`、`nosniff`。
+- **质量验证**：四端 **273 / 273**（后端 66、客户端 91、手柄 62、桌面 54，0 失败 0 跳过）；打包版 CDP E2E 管理员控制台 **22 / 22** + 单人统一后端与默认画质 **19 / 19**。详见 [README_ACCEPTANCE.md](README_ACCEPTANCE.md) 与 [docs/v12-acceptance-completion.md](docs/v12-acceptance-completion.md)。
 
 ## 桌面版 0.5.0（v11.1 无尽公路）：一个安装包 · 双击即玩 · 同一 Wi-Fi 就能联机
 
