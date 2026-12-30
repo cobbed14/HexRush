@@ -14,12 +14,16 @@ files:
   - settings-preload.cjs
   - settings.html
   - offline-store.cjs
+  - local-backend.cjs
   - online-proxy.cjs
   - pairing.cjs
   - pair-hub.cjs
   - pair-certs.cjs
   - lan-host.cjs
   - lan-discovery.cjs
+  - console-host.cjs
+  - console-preload.cjs
+  - console.html
   - server.cjs
   - hub.html
   - hub.css

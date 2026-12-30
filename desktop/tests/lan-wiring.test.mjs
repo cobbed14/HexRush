@@ -15,7 +15,8 @@ test('v0.4.0 统一入口：默认启动显示主菜单，内置 JRE/后端随�
   assert.match(main, /createLanDiscovery, createHostBeacon, fetchHostCa, LAN_DISCOVERY_PORT, ROOM_CODE_RE/);
   assert.match(main, /let initialView = 'hub';/);
   // 默认（未指定旧式 --mode=）启动离线运行时 + UDP 发现，并加载统一主菜单。
-  assert.match(main, /await ensurePairing\(true\);\s*gameServer = await startLocalServer\(null, null, pairingFacade\(\)\);\s*runtime = makeRuntime\(null, null\);\s*await startLanDiscovery\(\);/);
+  // v0.6.1：离线运行时先拉起内嵌后端（单人账号/成绩统一存后端，并与旧档案迁移），本地服务传入 localBackend 提供器。
+  assert.match(main, /await ensurePairing\(true\);\s*gameServer = await startLocalServer\(null, null, pairingFacade\(\), localBackendProvider\(\)\);\s*runtime = makeRuntime\(null, null\);\s*await startLanDiscovery\(\);/);
   assert.match(main, /createWindow\(initialView\)/);
   assert.match(main, /mainWindow\.loadFile\(path\.join\(__dirname, 'hub\.html'\)\)/);
   assert.match(main, /return app\.isPackaged \? path\.join\(process\.resourcesPath, 'runtime'\) : path\.join\(__dirname, 'runtime'\)/);
@@ -81,7 +82,7 @@ test('v0.4.0 客户端适配：离线大厅保留局域网入口，联机大厅�
 
 test('v0.4.0 打包配置：NSIS 安装器内置运行时并放行局域网端口', () => {
   const pkg = JSON.parse(read(path.join(desktopDir, 'package.json')));
-  assert.equal(pkg.version, '0.5.0');
+  assert.equal(pkg.version, '0.6.0');
   assert.match(pkg.scripts.runtime, /build-runtime\.mjs/);
   assert.match(pkg.scripts['dist:win'], /electron-builder --win nsis/);
   const yml = read(path.join(desktopDir, 'electron-builder.yml'));

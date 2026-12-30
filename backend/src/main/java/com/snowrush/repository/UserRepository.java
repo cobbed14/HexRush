@@ -21,6 +21,9 @@ public class UserRepository {
         u.setNickname(rs.getString("nickname"));
         u.setPoints(rs.getInt("points"));
         u.setBanned(rs.getInt("banned") != 0);
+        u.setShipId(rs.getString("ship_id"));
+        u.setSoundVolume(rs.getInt("sound_volume"));
+        u.setMotionEnabled(rs.getInt("motion_enabled") != 0);
         u.setCreatedAt(rs.getTimestamp("created_at").toLocalDateTime());
         return u;
     };
@@ -73,5 +76,25 @@ public class UserRepository {
 
     public int updateBanned(Long userId, boolean banned) {
         return jdbc.update("UPDATE `user` SET banned = ? WHERE id = ?", banned ? 1 : 0, userId);
+    }
+
+    public int updateProfile(Long userId, String nickname, String shipId, int soundVolume, boolean motionEnabled) {
+        return jdbc.update(
+                "UPDATE `user` SET nickname = ?, ship_id = ?, sound_volume = ?, motion_enabled = ? WHERE id = ?",
+                nickname, shipId, soundVolume, motionEnabled ? 1 : 0, userId);
+    }
+
+    public int updatePassword(Long userId, String passwordHash) {
+        return jdbc.update("UPDATE `user` SET password_hash = ? WHERE id = ?", passwordHash, userId);
+    }
+
+    public int countAll() {
+        Integer n = jdbc.queryForObject("SELECT COUNT(*) FROM `user`", Integer.class);
+        return n == null ? 0 : n;
+    }
+
+    public int countActive() {
+        Integer n = jdbc.queryForObject("SELECT COUNT(*) FROM `user` WHERE banned = 0", Integer.class);
+        return n == null ? 0 : n;
     }
 }

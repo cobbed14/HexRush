@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="refresh" content="10">
+<title>HexRush · 运营端</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#07111f;color:#e6f1ff;font:14px/1.55 "Microsoft YaHei",system-ui,sans-serif}
+.wrap{max-width:1320px;margin:auto;padding:20px 24px 40px}header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+h1{font-size:24px;margin:0}h2{font-size:17px;margin:0 0 12px;color:#9fe8f5}h3{font-size:15px;margin:14px 0 6px}
+a{color:#65e4ff;text-decoration:none}nav a{margin-left:12px}.sub{color:#8da5bd;font-size:12px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.card{background:#0b1b2d;border:1px solid #21435d;border-radius:12px;padding:14px 16px}.big{font:700 28px/1.2 Bahnschrift,Consolas,sans-serif;color:#65e4ff;margin:4px 0}.good{color:#b7ef74}.warn{color:#ffd089}
+table{width:100%;border-collapse:collapse;font-size:12px}th,td{padding:6px 8px;border-bottom:1px solid #193149;text-align:left;vertical-align:top}th{color:#8da5bd;font-weight:600}code{font:12px Consolas,monospace;color:#a8e9f5}
+.pill{display:inline-block;border:1px solid #2d526b;border-radius:999px;padding:1px 8px;font-size:11px;color:#b8d5e8}.cols{display:grid;grid-template-columns:1.05fr .95fr;gap:16px}.log{max-height:300px;overflow:auto;background:#050d17;border-radius:8px;padding:8px;font:12px/1.6 Consolas,monospace}.lv{display:inline-block;width:50px;color:#8da5bd}.lv.WARN{color:#ffd089}.lv.ERROR{color:#ff8e9b}.row{display:flex;gap:12px;flex-wrap:wrap}.row>div{flex:1;min-width:90px}button{border:0;border-radius:8px;background:#2aa9d1;color:#03121c;font-weight:700;padding:8px 14px;cursor:pointer}.notice{border-left:3px solid #ffd089;padding:6px 10px;background:#2a2216;color:#e9d5b0;border-radius:6px;margin:8px 0;font-size:12px}
+</style>
+</head>
+<body><div class="wrap">
+<header><div><h1>HEXRUSH <span style="color:#65e4ff">运营端</span></h1><div class="sub">J2EE Web · 本人角色 <span th:text="${role}"></span> · <span th:text="${m.generatedAt}"></span> · 每 10 秒刷新</div></div>
+<nav><a href="/ops">运营总览</a><a href="/admin/users" th:if="${role != 'OPS'}">用户管理</a><a href="/pay/cashier.html">模拟收银台</a><a href="/admin/logout">退出</a></nav></header>
+
+<div class="grid">
+  <div class="card"><div class="sub">数据库</div><div class="big" th:classappend="${m.database.status == 'UP' ? ' good' : ''}" th:text="${m.database.status}"></div><div>JDBC / <span th:text="${m.database.name}"></span></div></div>
+  <div class="card"><div class="sub">Netty WSS 网关</div><div class="big" th:classappend="${m.gateway.status == 'UP' ? ' good' : ''}" th:text="${m.gateway.status}"></div><div>端口 <span th:text="${m.gateway.port}"></span></div></div>
+  <div class="card"><div class="sub">活跃 WebSocket 连接</div><div class="big" th:text="${m.gateway.activeConnections}"></div><div>玩家 / 手机手柄 / 联机通道</div></div>
+  <div class="card"><div class="sub">在线房间</div><div class="big" th:text="${m.roomCount}"></div><div>Arena 内存房间</div></div>
+  <div class="card"><div class="sub">注册用户 / 正常账号</div><div class="big"><span th:text="${m.users.registeredUsers}"></span> / <span th:text="${m.users.activeUsers}"></span></div><div>用户管理端实时数据</div></div>
+  <div class="card"><div class="sub">支付成功流水总额（模拟）</div><div class="big">¥<span th:text="${#numbers.formatDecimal(m.orders.paidAmountCents / 100.0,1,2)}"></span></div><div>成功流水 <span th:text="${m.orders.successfulChannelTransactions}"></span> 笔</div></div>
+  <div class="card"><div class="sub">已发放数字权益</div><div class="big" th:text="${m.orders.entitlementsGranted}"></div><div>同一用户同一权益唯一</div></div>
+  <div class="card"><div class="sub">进程运行时间</div><div class="big"><span th:text="${m.uptimeSeconds}"></span> s</div><div>服务状态正常采样</div></div>
+</div>
+
+<div class="cols">
+<div class="card" id="orders"><h2>模拟商城订单</h2>
+<div class="notice">课程模拟支付，仅用于演示订单、幂等、权益与对账，不产生真实扣款。</div>
+<div class="row" style="margin-bottom:8px">
+ <div>待支付 <b th:text="${m.orders.counts.PENDING}"></b></div><div>已支付 <b th:text="${m.orders.counts.PAID}"></b></div><div>已履约 <b th:text="${m.orders.counts.FULFILLED}"></b></div><div>失败 <b th:text="${m.orders.counts.FAILED}"></b></div><div>已取消 <b th:text="${m.orders.counts.CANCELLED}"></b></div>
+</div>
+<table><thead><tr><th>订单号</th><th>用户</th><th>商品</th><th>金额(分)</th><th>状态</th><th>创建时间</th></tr></thead><tbody>
+<tr th:each="o : ${m.recentOrders}"><td><code th:text="${o.orderNo}"></code></td><td th:text="${o.username}"></td><td th:text="${o.productName}"></td><td th:text="${o.amountCents}"></td><td><span class="pill" th:text="${o.status}"></span></td><td th:text="${#temporals.format(o.createdAt,'MM-dd HH:mm:ss')}"></td></tr>
+<tr th:if="${#lists.isEmpty(m.recentOrders)}"><td colspan="6" class="sub">暂无订单。可打开 /pay/cashier.html 创建模拟订单。</td></tr>
+</tbody></table>
+<h3>财务对账</h3>
+<form method="post" action="/ops/reconcile"><button type="submit">立即执行对账</button> <span class="sub">本地已支付订单 ↔ MOCK_SANDBOX 成功流水</span></form>
+<table style="margin-top:8px"><thead><tr><th>时间</th><th>本地(分)</th><th>通道(分)</th><th>差异</th><th>结果</th><th>明细</th></tr></thead><tbody>
+<tr th:each="r : ${reconciliations}"><td th:text="${#temporals.format(r.createdAt,'MM-dd HH:mm:ss')}"></td><td th:text="${r.localTotalCents}"></td><td th:text="${r.channelTotalCents}"></td><td th:text="${r.differenceCents}"></td><td><span class="pill" th:style="${r.matched} ? 'color:#b7ef74' : 'color:#ff8e9b'" th:text="${r.matched} ? 'MATCH' : 'DIFF'"></span></td><td th:text="${r.detail}"></td></tr>
+<tr th:if="${#lists.isEmpty(reconciliations)}"><td colspan="6" class="sub">尚未运行对账</td></tr>
+</tbody></table>
+</div>
+
+<div class="card"><h2>实时运行日志</h2><div class="log"><div th:each="l : ${m.recentLogs}"><span class="lv" th:classappend="${l.level}" th:text="${l.level}"></span><span th:text="${l.time}"></span> <b th:text="${l.logger}"></b> <span th:text="${l.message}"></span></div></div>
+<h2 style="margin-top:16px">管理审计</h2>
+<div class="log"><div th:each="a : ${m.auditLogs}"><span th:text="${#temporals.format(a.createdAt,'MM-dd HH:mm:ss')}"></span> <b th:text="${a.action}"></b> <span th:text="${a.target}"></span> — <span th:text="${a.detail}"></span></div><div th:if="${#lists.isEmpty(m.auditLogs)}" class="sub">暂无审计记录</div></div>
+</div>
+</div>
+<p class="sub">数据接口：<code>GET /ops/metrics</code>（需 OPS 或 SUPER_ADMIN 会话）。本页为本地运营演示，不依赖公网服务器。</p>
+</div></body></html>

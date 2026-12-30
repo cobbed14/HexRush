@@ -30,12 +30,18 @@ function intToIpv4(value) {
 }
 
 /** 枚举每个可达网卡对应的广播地址；失败时仍保留受限广播 + 本机回环。 */
+function isBenchmarkIpv4(ip) {
+  return /^198\.(18|19)\./.test(String(ip || ''));
+}
+
 function broadcastTargets(interfaces = os.networkInterfaces()) {
   const targets = new Set(['255.255.255.255', '127.0.0.1']);
   for (const entries of Object.values(interfaces || {})) {
     for (const entry of entries || []) {
       if (!entry || entry.internal) continue;
       if (entry.family !== 'IPv4' && entry.family !== 4) continue;
+      // RFC 2544 198.18.0.0/15 常被代理 TUN 网卡占用，不是玩家局域网，排除以免劫持房主来源地址。
+      if (isBenchmarkIpv4(entry.address)) continue;
       const ip = ipv4ToInt(entry.address);
       const mask = ipv4ToInt(entry.netmask);
       if (ip === null || mask === null) continue;
@@ -96,7 +102,9 @@ function createLanDiscovery(options = {}) {
       return;
     }
     if (packet && !ignored.has(packet.hostId)) {
-      hosts.set(packet.hostId, { ...packet, ip: rinfo.address, lastSeen: now() });
+      const prev = hosts.get(packet.hostId);
+      const ip = isBenchmarkIpv4(rinfo.address) && prev && !isBenchmarkIpv4(prev.ip) ? prev.ip : rinfo.address;
+      hosts.set(packet.hostId, { ...packet, ip, lastSeen: now() });
     }
   }
 

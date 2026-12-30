@@ -9,6 +9,9 @@ public class User {
     private String nickname;
     private int points;
     private boolean banned;
+    private String shipId;
+    private int soundVolume;
+    private boolean motionEnabled;
     private LocalDateTime createdAt;
 
     public Long getId() { return id; }
@@ -23,6 +26,12 @@ public class User {
     public void setPoints(int points) { this.points = points; }
     public boolean isBanned() { return banned; }
     public void setBanned(boolean banned) { this.banned = banned; }
+    public String getShipId() { return shipId; }
+    public void setShipId(String shipId) { this.shipId = shipId; }
+    public int getSoundVolume() { return soundVolume; }
+    public void setSoundVolume(int soundVolume) { this.soundVolume = soundVolume; }
+    public boolean isMotionEnabled() { return motionEnabled; }
+    public void setMotionEnabled(boolean motionEnabled) { this.motionEnabled = motionEnabled; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
 }

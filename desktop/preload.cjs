@@ -47,4 +47,18 @@ info.openHub = () => lanLauncher.backToHub();
 // 联机大厅页把当前房间码告诉主进程，由房主 UDP Beacon 带给局域网里的其它玩家。
 info.reportLanRoom = (code) => ipcRenderer.send('hexrush:lan:room', String(code || ''));
 
+// v0.6.0 管理员登录与双端控制台：固定 IPC 通道；账号密码由主进程校验并请求内嵌管理后端。
+info.admin = Object.freeze({
+  login: (username, password) => ipcRenderer.invoke('hexrush:admin:login', String(username || ''), String(password || '')),
+  status: () => ipcRenderer.invoke('hexrush:admin:status'),
+  logout: () => ipcRenderer.invoke('hexrush:admin:logout'),
+  openConsole: (pageId) => ipcRenderer.invoke('hexrush:console:open', String(pageId || '')),
+  onChanged: (cb) => {
+    if (typeof cb !== 'function') return;
+    ipcRenderer.on('hexrush:admin:changed', (_event, status) => {
+      try { cb(status); } catch (e) { /* 页面回调异常不影响主进程 */ }
+    });
+  },
+});
+
 contextBridge.exposeInMainWorld('hexrushDesktop', Object.freeze(info));

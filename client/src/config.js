@@ -96,6 +96,19 @@ export function getModeConfig(key) {
   return CONFIG.modes[key] || CONFIG.modes.circuit;
 }
 
+/**
+ * 解析 URL 里的画质参数（0 低 / 1 中 / 2 高 / 3 极高）。
+ * 关键：URL 没有 quality 时 URLSearchParams.get() 返回 null，而 Number(null) === 0，
+ * 直接 Number() 会把网页版（无 ?quality=）误判成 0 档低画质（半分辨率、无超采样）导致画面模糊。
+ * 因此缺省、空串、非整数或越界一律回退到默认档。
+ */
+export function parseQualityParam(search, fallback = CONFIG.engine.quality) {
+  const raw = new URLSearchParams(search || '').get('quality');
+  if (raw === null || raw.trim() === '') return fallback;
+  const n = Number(raw);
+  return Number.isInteger(n) && n >= 0 && n <= 3 ? n : fallback;
+}
+
 // v11 六条赛道（与 client/public/hexgl/data/arena-tracks.json / tracks-index.json 同源）。
 // 1 号 = v7.6 备份原样导入的原始 AURORA VERTIGO（极光回旋，legacy 管线）；
 // 3 号 NEON METROPOLIS（grid 棋盘街区）与 5 号 DUNE EMPIRE（rose 六瓣花环）为与最初版本完全对称的布局；

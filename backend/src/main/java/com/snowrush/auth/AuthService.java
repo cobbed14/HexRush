@@ -9,9 +9,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
+import java.util.Set;
 
 @Service
 public class AuthService {
+
+    public static final Set<String> PLAYABLE_SHIPS = Set.of("feisar", "overtone", "xstarfighter", "fighter", "ship03");
 
     private final UserRepository users;
     private final BCryptPasswordEncoder passwordEncoder;
@@ -42,14 +45,17 @@ public class AuthService {
         user.setPasswordHash(passwordEncoder.encode(password));
         user.setNickname(nick);
         users.insert(user);
-        return user;
+        return users.findById(user.getId()).orElse(user);
     }
 
     @Transactional(readOnly = true)
     public User login(String username, String password) {
         User user = users.findByUsername(username)
                 .orElseThrow(() -> ApiException.unauthorized("用户名或密码错误"));
-        if (!passwordEncoder.matches(password, user.getPasswordHash())) {
+        // 旧版离线档案导入的用户在首次用原密码登录前是占位哈希（非 BCrypt），直接按密码错误处理。
+        String hash = user.getPasswordHash();
+        boolean bcrypt = hash != null && hash.startsWith("$2");
+        if (!bcrypt || !passwordEncoder.matches(password, hash)) {
             throw ApiException.unauthorized("用户名或密码错误");
         }
         if (user.isBanned()) {
@@ -95,5 +101,40 @@ public class AuthService {
             throw ApiException.forbidden("账号已被封禁");
         }
         return user;
+    }
+
+    /** 用户自助修改个人信息与游戏偏好。 */
+    @Transactional
+    public User updateProfile(long userId, String nickname, String shipId, int soundVolume, boolean motionEnabled) {
+        User current = users.findById(userId).orElseThrow(() -> ApiException.notFound("用户不存在"));
+        String nick = nickname == null ? "" : nickname.trim();
+        if (nick.isEmpty() || nick.length() > 32) {
+            throw ApiException.badRequest("昵称长度须为 1-32 个字符");
+        }
+        String ship = shipId == null ? "" : shipId.trim().toLowerCase(java.util.Locale.ROOT);
+        if (!PLAYABLE_SHIPS.contains(ship)) {
+            throw ApiException.badRequest("未知飞船: " + shipId);
+        }
+        if (soundVolume < 0 || soundVolume > 100) {
+            throw ApiException.badRequest("音量须在 0-100 之间");
+        }
+        users.updateProfile(current.getId(), nick, ship, soundVolume, motionEnabled);
+        return users.findById(current.getId()).orElseThrow();
+    }
+
+    /** 用户校验当前密码后自助改密。 */
+    @Transactional
+    public void changePassword(long userId, String currentPassword, String newPassword) {
+        User current = users.findById(userId).orElseThrow(() -> ApiException.notFound("用户不存在"));
+        if (currentPassword == null || !passwordEncoder.matches(currentPassword, current.getPasswordHash())) {
+            throw ApiException.badRequest("当前密码不正确");
+        }
+        if (newPassword == null || newPassword.length() < 6 || newPassword.length() > 64) {
+            throw ApiException.badRequest("新密码长度须为 6-64 位");
+        }
+        if (passwordEncoder.matches(newPassword, current.getPasswordHash())) {
+            throw ApiException.badRequest("新密码不能与当前密码相同");
+        }
+        users.updatePassword(userId, passwordEncoder.encode(newPassword));
     }
 }

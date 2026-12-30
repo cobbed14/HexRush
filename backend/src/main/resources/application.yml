@@ -11,6 +11,12 @@ server:
 spring:
   application:
     name: snowrush-backend
+  servlet:
+    session:
+      cookie:
+        http-only: true
+        same-site: lax
+        secure: ${SESSION_COOKIE_SECURE:false}
   datasource:
     url: ${DB_URL:jdbc:mysql://localhost:3306/snowrush?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai&characterEncoding=utf8}
     username: ${DB_USER:snowrush}
@@ -32,6 +38,9 @@ snowrush:
     # 生产必须用环境变量注入 >= 32 字节随机密钥
     secret: ${JWT_SECRET:dev-only-secret-key-please-override-in-production-32bytes}
     ttl-minutes: 120
+  local-import:
+    # 桌面主进程专用：旧版离线档案导入/认领令牌；为空表示关闭该接口（生产默认关闭）
+    token: ${SNOWRUSH_LEGACY_TOKEN:}
   pair:
     code-ttl-seconds: 600   # 配对码 10 分钟有效
     # 手机热点/手机浏览器后台定时器会短暂抖动；45 秒才清理真正失活的通道，

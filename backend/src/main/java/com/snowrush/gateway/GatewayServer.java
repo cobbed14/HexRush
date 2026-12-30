@@ -54,6 +54,7 @@ public class GatewayServer {
     private volatile int actualLanPort;
     /** 心跳扫描调度器，随容器停关闭。 */
     private java.util.concurrent.ScheduledExecutorService scheduler;
+    private volatile HeartbeatTracker heartbeatTracker;
 
     public int getActualPort() {
         return actualPort;
@@ -61,6 +62,16 @@ public class GatewayServer {
 
     public int getActualLanPort() {
         return actualLanPort;
+    }
+
+    public boolean isRunning() {
+        return serverChannel != null && serverChannel.isActive();
+    }
+
+    /** 当前已握手并纳入心跳表的 WebSocket 连接数（玩家、手机手柄与联机房间通道）。 */
+    public int activeConnections() {
+        HeartbeatTracker tracker = heartbeatTracker;
+        return tracker == null ? 0 : tracker.snapshot().size();
     }
 
     public GatewayServer(GatewayProperties props, PairProperties pairProps, ObjectMapper json,
@@ -79,7 +90,7 @@ public class GatewayServer {
 
     @PostConstruct
     public void start() throws Exception {
-        HeartbeatTracker heartbeatTracker = new HeartbeatTracker();
+        heartbeatTracker = new HeartbeatTracker();
 
         SslContext ssl = props.sslEnabled() ? buildSslContext() : null;
         boss = new NioEventLoopGroup(1);

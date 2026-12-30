@@ -13,8 +13,11 @@
 //    房主由本进程拉起内嵌后端并 UDP 广播，局域网内其它 HexRush 安装包自动发现并严格校验指纹后加入；
 // 5. 窗口固定 16:9（1280×720 内容区），菜单栏常显，画质通过 ?quality=0..3 透传并持久化；
 //    quality=1 与参考截图同档（半分辨率纹理、无超采样），quality=2 为默认高画质（全尺寸纹理 + 超采样 + MSAA）。
+// 6. v0.6.1 单人模式统一后端：启动即拉起内嵌 Java 后端（与管理员控制台同一个 H2 库），单人模式的账号/成绩/
+//    皮肤全部走该后端（server.cjs 的 localBackend 转发），主页注册的用户在管理端「用户管理」立即可见；
+//    旧版离线档案（offline-profile.json）启动时幂等导入（不导入密码），首次用旧密码登录成功后由后端升级为 BCrypt。
 
-const { app, BrowserWindow, Menu, dialog, shell, session, ipcMain } = require('electron');
+const { app, BrowserWindow, Menu, dialog, shell, session, ipcMain, WebContentsView } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -23,14 +26,19 @@ const { startGameServer } = require('./server.cjs');
 const { startPairing, detectLanIps, DEFAULT_PAIR_HTTPS_PORT, DEFAULT_PAIR_SETUP_PORT } = require('./pairing.cjs');
 const { createOnlineProxy, normalizeOnlineConfig } = require('./online-proxy.cjs');
 const { startLanHost } = require('./lan-host.cjs');
+const { startConsoleHost, adminLogin, adminLogout, findConsolePage, CONSOLE_PAGES } = require('./console-host.cjs');
+const { readLegacyProfile, importLegacyProfile } = require('./local-backend.cjs');
 const { createLanDiscovery, createHostBeacon, fetchHostCa, LAN_DISCOVERY_PORT, ROOM_CODE_RE } = require('./lan-discovery.cjs');
 
 const APP_NAME = 'HexRush';
-const APP_VERSION = '0.5.0';
+const APP_VERSION = '0.6.0';
 const DEFAULT_QUALITY = 2;
 // 固定本地端口：localStorage / IndexedDB 按 origin（含端口）隔离，端口每次随机会导致登录态与选船丢失。
 const DEFAULT_PORT = 17861;
 const PORT_SCAN = 20;
+// v0.6.0 双端控制台布局（与 console.html 的 --sidebar-w / --topbar-h 保持一致）
+const CONSOLE_SIDEBAR_WIDTH = 216;
+const CONSOLE_TOPBAR_HEIGHT = 54;
 const QUALITY_ITEMS = [
   { value: 0, label: '低（最流畅）' },
   { value: 1, label: '中（与参考截图同款）' },
@@ -50,6 +58,15 @@ let lanDiscoveryError = null;
 let lanHost = null;
 let hostBeacon = null;
 let activeLanRoom = '';
+// v0.6.0 管理员控制台：内嵌管理后端（HTTP，仅 127.0.0.1）、管理员会话与双端控制台窗口
+let consoleHost = null;
+let consoleStarting = null;
+let legacyImporting = null;
+let quitting = false;
+let consoleWindow = null;
+let consoleView = null;
+let adminSession = null;
+let consolePage = '';
 let transitioning = false;
 let settings = {
   quality: DEFAULT_QUALITY,
@@ -344,10 +361,12 @@ function buildMenu() {
                 `运行模式：${runtime.mode === 'online' ? `在线（${runtime.serverUrl}）` : '离线单机'}`,
                 runtime.onlineError ? `联机提示：${runtime.onlineError}` : '',
                 `本地服务：${gameServer ? gameServer.url : '--'}`,
-                `离线档案：${profileFile()}`,
+                `离线档案：${profileFile()}（旧版离线档案；v0.6.1 起单人账号/成绩已统一存入内嵌后端，旧档案启动时自动导入）`,
+                `管理员控制台：${adminSession ? `已登录 ${adminSession.username}（${adminSession.role === 'OPS' ? '运营管理员' : '管理员'}）` : '未登录（在车手登录弹窗点「管理员登录」）'}`,
+                `内嵌后端（单人模式 + 管理端共用）：${consoleHost && !consoleHost.exited ? consoleHost.url : '未启动'}`,
                 `自签 CA 自动路径：${caAutoPath()}`,
                 '',
-                '离线模式：单机竞速、本机档案、本地榜，离线单机手机体感手柄（v8.4 内置配对服务，手机与电脑需在同一 Wi‑Fi/热点）。',
+                '离线模式（单人）：单机竞速、内嵌后端账号/成绩/本地榜（与管理员控制台同一数据库），离线单机手机体感手柄（v8.4 内置配对服务，手机与电脑需在同一 Wi‑Fi/热点）。',
                 `手机手柄服务（离线内置）：${pairing ? `局域网 HTTPS ${pairing.httpsPort} / 首次引导 ${pairing.setupPort}` : (runtime.mode === 'online' ? '在线模式由后端提供配对' : `未启动${pairingError ? `（${pairingError.message || pairingError}）` : ''}`)}`,
                 '在线模式：需房主电脑运行 Java 后端，桌面端经本地代理连接；联机大厅与手机配对由后端提供。',
               ].filter(Boolean).join('\n'),
@@ -467,8 +486,9 @@ async function restartRuntime() {
     }
     const state = await resolveOnlineState();
     const offline = !state.proxy;
+    if (offline) await ensureUnifiedBackend();
     await ensurePairing(offline);
-    gameServer = await startLocalServer(state.proxy, state.error, offline ? pairingFacade() : null);
+    gameServer = await startLocalServer(state.proxy, state.error, offline ? pairingFacade() : null, offline ? localBackendProvider() : null);
     runtime = makeRuntime(state.proxy, state.error);
     if (state.proxy) runtime.wsBase = `ws://127.0.0.1:${gameServer.port}`;
     console.log(`[hexrush-desktop] server: ${gameServer.url} (mode: ${runtime.mode}${runtime.serverUrl ? ' -> ' + runtime.serverUrl : ''}, quality: ${activeQuality()})`);
@@ -509,6 +529,290 @@ function bundledRuntimeDir() {
   return app.isPackaged ? path.join(process.resourcesPath, 'runtime') : path.join(__dirname, 'runtime');
 }
 
+// ---------------------------------------------------------------------------
+// v0.6.0 管理员登录 + 双端控制台（内嵌管理后端 / 会话 Cookie / WebContentsView 页面）
+// ---------------------------------------------------------------------------
+
+function adminStatusPayload() {
+  const loggedIn = !!(adminSession && consoleHost && !consoleHost.exited);
+  return {
+    loggedIn,
+    username: loggedIn ? adminSession.username : '',
+    role: loggedIn ? adminSession.role : '',
+  };
+}
+
+function notifyAdminChanged() {
+  const status = adminStatusPayload();
+  for (const win of [mainWindow, consoleWindow]) {
+    if (win && !win.isDestroyed()) {
+      try { win.webContents.send('hexrush:admin:changed', status); } catch (e) { /* noop */ }
+    }
+  }
+}
+
+/** 确保内嵌管理后端已启动（纯 HTTP，仅 127.0.0.1；数据在 userData/admin-server）。 */
+async function ensureConsoleHost() {
+  if (consoleHost && !consoleHost.exited) return consoleHost;
+  if (consoleStarting) return consoleStarting;
+  consoleStarting = (async () => {
+    try {
+      const host = await startConsoleHost({
+        runtimeDir: bundledRuntimeDir(),
+        dataDir: path.join(app.getPath('userData'), 'admin-server'),
+        logger: console,
+      });
+      consoleHost = host;
+      host.child.once('exit', (code, signal) => {
+        if (consoleHost === host) {
+          consoleHost = null;
+          adminSession = null;
+          closeConsoleWindow();
+          notifyAdminChanged();
+          if (!quitting && runtime.mode === 'offline') {
+            console.warn(`[hexrush-desktop] 内嵌后端已退出（code=${code}, signal=${signal || ''}），将尝试自动重启以恢复单人模式`);
+            setTimeout(() => {
+              if (quitting || runtime.mode !== 'offline') return;
+              ensureUnifiedBackend().catch((e) => console.error('[hexrush-desktop] 内嵌后端重启失败:', firstLine(e && e.message ? e.message : e)));
+            }, 1200);
+          }
+        }
+      });
+      console.log(`[hexrush-desktop] admin console backend: ${host.url} (data: ${path.join(app.getPath('userData'), 'admin-server')})`);
+      return host;
+    } finally {
+      consoleStarting = null;
+    }
+  })();
+  return consoleStarting;
+}
+
+/**
+ * 单人模式统一后端（v0.6.1）：内嵌 Java 后端既是管理员控制台的数据源，也是单人模式的账号/成绩/皮肤数据源。
+ * 返回一个每次请求时求值的提供器，内嵌后端重启后端口/令牌变化也能立即生效；未就绪时返回 null（API 回 503）。
+ */
+function localBackendProvider() {
+  return () => {
+    if (!consoleHost || consoleHost.exited) return null;
+    return {
+      url: consoleHost.url,
+      token: consoleHost.legacyToken,
+      legacyProfileFile: profileFile(),
+    };
+  };
+}
+
+/**
+ * 把旧版离线档案（offline-profile.json：scrypt 密码）幂等导入内嵌后端。
+ * 只导入用户/成绩/皮肤（不携带密码，后端写入不可登录的占位哈希）；用户首次用旧密码登录时再升级为 BCrypt。
+ * 导入失败只记录警告，不阻塞启动；下次启动或切换单人模式时会自动重试（后端按用户名幂等）。
+ */
+async function migrateLegacyProfile(host) {
+  if (legacyImporting) return legacyImporting;
+  const run = (async () => {
+    let profile = null;
+    try {
+      profile = readLegacyProfile(profileFile());
+    } catch (e) {
+      console.warn('[hexrush-desktop] 旧版离线档案读取失败，已跳过迁移:', firstLine(e && e.message ? e.message : e));
+      return null;
+    }
+    if (!profile || !Array.isArray(profile.users) || profile.users.length === 0) return null;
+    try {
+      const result = await importLegacyProfile(host.url, host.legacyToken, profile);
+      if (result && (result.usersAdded || result.recordsAdded || result.skinsAdded)) {
+        console.log(`[hexrush-desktop] legacy profile migrated: users+${result.usersAdded} records+${result.recordsAdded} skins+${result.skinsAdded}`);
+      }
+      return result;
+    } catch (e) {
+      console.warn('[hexrush-desktop] 旧版离线档案迁移失败（稍后自动重试）:', firstLine(e && e.message ? e.message : e));
+      return null;
+    }
+  })().finally(() => { if (legacyImporting === run) legacyImporting = null; });
+  legacyImporting = run;
+  return run;
+}
+
+/** 启动内嵌后端（管理端与单人模式共用）并迁移旧档案；启动失败时抛错，由调用方决定是否降级。 */
+async function ensureUnifiedBackend() {
+  const host = await ensureConsoleHost();
+  await migrateLegacyProfile(host);
+  return host;
+}
+
+/** 把后端返回的 JSESSIONID 写入 Electron 会话 Cookie，供控制台 WebContentsView 顶层加载管理端页面时携带。 */
+async function setConsoleCookie(baseUrl, sid) {
+  const url = `${baseUrl}/`;
+  try {
+    await session.defaultSession.cookies.set({
+      url,
+      name: 'JSESSIONID',
+      value: sid,
+      path: '/',
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: false,
+    });
+  } catch (e) {
+    // 兼容不同 Electron 版本对 sameSite/httpOnly 字段校验差异：退回最简字段
+    await session.defaultSession.cookies.set({ url, name: 'JSESSIONID', value: sid, path: '/' });
+  }
+  const stored = await session.defaultSession.cookies.get({ url, name: 'JSESSIONID' });
+  if (!stored || !stored.length || stored[0].value !== sid) {
+    throw new Error('管理员会话写入失败');
+  }
+}
+
+async function clearConsoleCookie(baseUrl) {
+  try {
+    await session.defaultSession.cookies.remove(`${baseUrl}/`, 'JSESSIONID');
+  } catch (e) { /* noop */ }
+}
+
+function layoutConsoleView() {
+  if (!consoleWindow || consoleWindow.isDestroyed() || !consoleView) return;
+  const [contentWidth, contentHeight] = consoleWindow.getContentSize();
+  const x = CONSOLE_SIDEBAR_WIDTH;
+  const y = CONSOLE_TOPBAR_HEIGHT;
+  consoleView.setBounds({
+    x,
+    y,
+    width: Math.max(0, contentWidth - x),
+    height: Math.max(0, contentHeight - y),
+  });
+}
+
+/** 在控制台窗口右侧内容区创建内嵌页面视图（顶层加载后端页面，避开 X-Frame-Options: DENY）。 */
+function ensureConsoleView() {
+  if (consoleView || !consoleWindow || consoleWindow.isDestroyed()) return;
+  consoleView = new WebContentsView({
+    webPreferences: {
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: false,
+      spellcheck: false,
+      backgroundThrottling: false,
+    },
+  });
+  try { consoleView.setBackgroundColor('#06111f'); } catch (e) { /* noop */ }
+  consoleWindow.contentView.addChildView(consoleView);
+  consoleView.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:\/\//i.test(url)) shell.openExternal(url);
+    return { action: 'deny' };
+  });
+  // 内嵌视图只允许停留在内嵌管理后端；其它链接交给系统浏览器。
+  consoleView.webContents.on('will-navigate', (event, url) => {
+    const base = consoleHost ? consoleHost.url : '';
+    if (!base || !url.startsWith(base)) {
+      event.preventDefault();
+      if (/^https?:\/\//i.test(url)) shell.openExternal(url);
+    }
+  });
+  layoutConsoleView();
+}
+
+/** 切换到白名单内的控制台页面（用户端/管理端）。 */
+function navigateConsole(pageId) {
+  if (!adminSession || !consoleHost || consoleHost.exited) return { ok: false, message: '请先登录管理员' };
+  const page = findConsolePage(pageId);
+  if (!page) return { ok: false, message: '未知的控制台页面' };
+  if (!consoleWindow || consoleWindow.isDestroyed() || !consoleView) return { ok: false, message: '控制台窗口未就绪' };
+  consolePage = page.id;
+  const url = consoleHost.url + page.path;
+  Promise.resolve(consoleView.webContents.loadURL(url)).catch(() => { /* 页面跳转/中止由 Chromium 处理 */ });
+  try { consoleView.webContents.focus(); } catch (e) { /* noop */ }
+  return { ok: true, pageId: page.id };
+}
+
+function closeConsoleWindow() {
+  if (consoleWindow && !consoleWindow.isDestroyed()) {
+    try { consoleWindow.close(); } catch (e) { /* noop */ }
+  }
+  if (consoleView) {
+    const view = consoleView;
+    consoleView = null;
+    try { view.webContents.close(); } catch (e) { /* noop */ }
+  }
+  consolePage = '';
+  consoleWindow = null;
+}
+
+/** 打开（或聚焦）双端控制台窗口并定位到指定页面；调用前必须已管理员登录。 */
+async function openConsoleWindow(pageId) {
+  if (!adminSession) return { ok: false, message: '请先登录管理员' };
+  const page = findConsolePage(pageId) || CONSOLE_PAGES.find((p) => p.id === 'admin-users');
+  if (!page) return { ok: false, message: '未知的控制台页面' };
+  if (!consoleHost || consoleHost.exited) {
+    try { await ensureConsoleHost(); } catch (e) {
+      return { ok: false, message: `内嵌管理后端启动失败：${firstLine(e && e.message ? e.message : e)}` };
+    }
+  }
+  if (!gameServer) return { ok: false, message: '本地游戏服务尚未就绪' };
+  if (!consoleWindow || consoleWindow.isDestroyed()) {
+    consoleWindow = new BrowserWindow({
+      width: 1200,
+      height: 800,
+      minWidth: 960,
+      minHeight: 600,
+      useContentSize: true,
+      backgroundColor: '#050b16',
+      title: 'HexRush 双端控制台',
+      show: false,
+      autoHideMenuBar: true,
+      webPreferences: {
+        preload: path.join(__dirname, 'console-preload.cjs'),
+        contextIsolation: true,
+        nodeIntegration: false,
+        sandbox: false,
+        spellcheck: false,
+        backgroundThrottling: false,
+      },
+    });
+    consoleWindow.setMenuBarVisibility(false);
+    consoleWindow.once('ready-to-show', () => {
+      if (consoleWindow && !consoleWindow.isDestroyed()) consoleWindow.show();
+    });
+    consoleWindow.on('resize', () => layoutConsoleView());
+    consoleWindow.on('closed', () => {
+      const view = consoleView;
+      consoleView = null;
+      consoleWindow = null;
+      consolePage = '';
+      if (view) { try { view.webContents.close(); } catch (e) { /* noop */ } }
+    });
+    consoleWindow.webContents.setWindowOpenHandler(({ url }) => {
+      if (/^https?:\/\//i.test(url)) shell.openExternal(url);
+      return { action: 'deny' };
+    });
+    consoleWindow.webContents.on('will-navigate', (event, url) => {
+      if (!gameServer || !url.startsWith(gameServer.url)) event.preventDefault();
+    });
+    ensureConsoleView();
+    try {
+      await consoleWindow.loadURL(`${gameServer.url}/__console.html`);
+    } catch (e) {
+      return { ok: false, message: `控制台页面加载失败：${firstLine(e && e.message ? e.message : e)}` };
+    }
+    if (consoleWindow && !consoleWindow.isDestroyed()) consoleWindow.show();
+  } else {
+    consoleWindow.show();
+    consoleWindow.focus();
+  }
+  return navigateConsole(page.id);
+}
+
+async function adminLogoutFlow() {
+  const current = adminSession;
+  adminSession = null;
+  closeConsoleWindow();
+  if (current) {
+    await clearConsoleCookie(current.baseUrl);
+    try { await adminLogout(current.baseUrl, current.sid); } catch (e) { /* noop */ }
+  }
+  notifyAdminChanged();
+  return { ok: true };
+}
+
 function firstLine(message) {
   return String(message || '').split(/\r?\n/)[0].slice(0, 240);
 }
@@ -519,8 +823,9 @@ async function ensureOfflineRuntime() {
   await stopHostBeacon();
   await stopLanHostProcess();
   activeLanRoom = '';
+  await ensureUnifiedBackend();
   await ensurePairing(true);
-  gameServer = await startLocalServer(null, null, pairingFacade());
+  gameServer = await startLocalServer(null, null, pairingFacade(), localBackendProvider());
   runtime = makeRuntime(null, null);
   buildMenu();
   return runtime;
@@ -623,7 +928,7 @@ async function startLanHostFromHub() {
       try { if (proxy) proxy.close(); } catch (e2) { /* noop */ }
       await closeGameServer();
       await stopLanHostProcess();
-      await ensureOfflineRuntime();
+      try { await ensureOfflineRuntime(); } catch (e2) { console.error('[hexrush-desktop] 恢复离线运行时失败:', e2); }
       return {
         ok: false,
         message: `无法创建局域网房间：${firstLine(full)}`,
@@ -667,7 +972,7 @@ async function joinLanHostFromHub(hostId) {
       try { if (proxy) proxy.close(); } catch (e2) { /* noop */ }
       proxy = null;
       await closeGameServer();
-      await ensureOfflineRuntime();
+      try { await ensureOfflineRuntime(); } catch (e2) { console.error('[hexrush-desktop] 恢复离线运行时失败:', e2); }
       return { ok: false, message: `无法加入 ${host.name}：${firstLine(full)}` };
     }
   } finally {
@@ -801,6 +1106,83 @@ function registerIpc() {
   ipcMain.on('hexrush:lan:room', (event, code) => {
     if (fromMain(event)) reportLanRoom(code);
   });
+
+  // v0.6.0 管理员登录 + 双端控制台 IPC：
+  // - 登录入口只接受主窗口（车手登录弹窗）调用；控制台外壳页只能操作白名单页面。
+  const fromConsole = (event) => !!consoleWindow && !consoleWindow.isDestroyed() && event.sender === consoleWindow.webContents;
+  ipcMain.handle('hexrush:admin:status', (event) => (fromMain(event) || fromConsole(event) ? adminStatusPayload() : { loggedIn: false, username: '', role: '' }));
+  ipcMain.handle('hexrush:admin:login', async (event, username, password) => {
+    if (!fromMain(event)) return { ok: false, message: '无效窗口' };
+    const name = String(username || '').trim();
+    const pass = String(password || '');
+    if (!name || !pass) return { ok: false, message: '请输入管理员账号和密码' };
+    if (name.length > 64 || pass.length > 128) return { ok: false, message: '账号或密码过长' };
+    try {
+      const host = await ensureConsoleHost();
+      const result = await adminLogin(host.url, name, pass);
+      await setConsoleCookie(host.url, result.sid);
+      adminSession = { username: result.username, role: result.role, sid: result.sid, baseUrl: host.url };
+      notifyAdminChanged();
+      console.log(`[hexrush-desktop] admin login ok: ${result.username} (${result.role})`);
+      return { ok: true, username: result.username, role: result.role };
+    } catch (e) {
+      const message = firstLine(e && e.message ? e.message : e) || '管理员登录失败';
+      console.warn('[hexrush-desktop] 管理员登录失败:', message);
+      return { ok: false, message };
+    }
+  });
+  ipcMain.handle('hexrush:admin:logout', async (event) => {
+    if (!fromMain(event) && !fromConsole(event)) return { ok: false, message: '无效窗口' };
+    return adminLogoutFlow();
+  });
+  ipcMain.handle('hexrush:console:open', async (event, pageId) => {
+    if (!fromMain(event)) return { ok: false, message: '无效窗口' };
+    if (!adminSession) return { ok: false, message: '请先登录管理员' };
+    return openConsoleWindow(String(pageId || ''));
+  });
+  ipcMain.handle('hexrush:console:config', (event) => {
+    if (!fromConsole(event) || !adminSession || !consoleHost || consoleHost.exited) {
+      return { ok: false, message: '未登录管理员' };
+    }
+    return {
+      ok: true,
+      base: consoleHost.url,
+      gameUrl: gameServer ? gameServer.url : '',
+      admin: { username: adminSession.username, role: adminSession.role },
+      initialPage: consolePage || 'admin-users',
+      pages: CONSOLE_PAGES.map((p) => ({ id: p.id, group: p.group, label: p.label })),
+    };
+  });
+  ipcMain.handle('hexrush:console:navigate', (event, pageId) => (
+    fromConsole(event) ? navigateConsole(String(pageId || '')) : { ok: false, message: '无效窗口' }
+  ));
+  ipcMain.handle('hexrush:console:reload', (event) => {
+    if (!fromConsole(event) || !consoleView) return { ok: false };
+    consoleView.webContents.reload();
+    return { ok: true };
+  });
+  ipcMain.handle('hexrush:console:back', (event) => {
+    if (!fromConsole(event) || !consoleView) return { ok: false };
+    if (consoleView.webContents.canGoBack()) {
+      consoleView.webContents.goBack();
+      return { ok: true };
+    }
+    return { ok: false, message: '没有可后退的页面' };
+  });
+  ipcMain.handle('hexrush:console:back-to-game', (event) => {
+    if (!fromConsole(event)) return { ok: false };
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      mainWindow.show();
+      mainWindow.focus();
+    }
+    return { ok: true };
+  });
+  ipcMain.handle('hexrush:console:close', (event) => {
+    if (!fromConsole(event)) return { ok: false };
+    if (consoleWindow && !consoleWindow.isDestroyed()) consoleWindow.close();
+    return { ok: true };
+  });
 }
 
 function createWindow(initialView = 'game') {
@@ -862,7 +1244,7 @@ function createWindow(initialView = 'game') {
   else loadGame(activeQuality());
 }
 
-async function startLocalServer(onlineProxy, onlineError, pairingFacade = null) {
+async function startLocalServer(onlineProxy, onlineError, pairingFacade = null, localBackend = null) {
   // 手机手柄配对服务固定占用 17862（HTTPS）/ 17863（首次引导）；本地页面服务端口顺延时必须避开，
   // 否则页面会落到 TLS 端口上被挂起，表现为窗口一直空白（v9.0.1 修复）。
   const reserved = new Set([DEFAULT_PAIR_HTTPS_PORT, DEFAULT_PAIR_SETUP_PORT]);
@@ -884,6 +1266,7 @@ async function startLocalServer(onlineProxy, onlineError, pairingFacade = null) 
         appVersion: APP_VERSION,
         pairing: pairingFacade,
         online: onlineProxy || null,
+        localBackend: onlineProxy ? null : localBackend,
         runtime: { onlineError: onlineError || null },
       });
       if (srv.port !== settings.serverPort) {
@@ -917,15 +1300,23 @@ async function boot() {
       // 兼容旧脚本/高级用法：显式 --mode=offline|online 时仍直接进入游戏页（不显示主菜单）。
       const state = await resolveOnlineState();
       const offline = !state.proxy;
+      if (offline) await ensureUnifiedBackend();
       await ensurePairing(offline);
-      gameServer = await startLocalServer(state.proxy, state.error, offline ? pairingFacade() : null);
+      gameServer = await startLocalServer(state.proxy, state.error, offline ? pairingFacade() : null, offline ? localBackendProvider() : null);
       runtime = makeRuntime(state.proxy, state.error);
       if (state.proxy) runtime.wsBase = `ws://127.0.0.1:${gameServer.port}`;
       initialView = 'game';
     } else {
       // 默认入口：离线运行时只作为本机档案/单机手机手柄服务，窗口先显示统一主菜单。
+      // v0.6.1：先拉起内嵌 Java 后端（管理端与单人模式共用同一 H2 库）并幂等迁移旧版离线档案；
+      // 启动失败不阻塞主菜单（进入单人模式时会再次尝试并给出明确提示）。
+      try {
+        await ensureUnifiedBackend();
+      } catch (e) {
+        console.warn('[hexrush-desktop] 内嵌后端启动失败（单人账号/成绩暂不可用）:', firstLine(e && e.message ? e.message : e));
+      }
       await ensurePairing(true);
-      gameServer = await startLocalServer(null, null, pairingFacade());
+      gameServer = await startLocalServer(null, null, pairingFacade(), localBackendProvider());
       runtime = makeRuntime(null, null);
       await startLanDiscovery();
     }
@@ -966,6 +1357,7 @@ if (!gotLock) {
   });
 
   app.on('before-quit', () => {
+    quitting = true;
     if (lanDiscovery) {
       const d = lanDiscovery;
       lanDiscovery = null;
@@ -980,6 +1372,12 @@ if (!gotLock) {
       const h = lanHost;
       lanHost = null;
       h.stop().catch(() => {});
+    }
+    if (consoleHost) {
+      const c = consoleHost;
+      consoleHost = null;
+      adminSession = null;
+      c.stop().catch(() => {});
     }
     if (pairing) {
       const p = pairing;

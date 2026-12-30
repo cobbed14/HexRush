@@ -24,3 +24,18 @@ Thumbs.db
 
 # WorkBuddy 内部
 .workbuddy/
+
+# 0.6.0 起：打包输出、运行数据与本地密钥不纳入版本库
+desktop/dist-installer*/
+desktop/dist/
+desktop/out/
+desktop/app/game/
+desktop/runtime/
+scripts/**/runtime-data/
+restore-stage*/
+*.log
+*.mv.db
+*.trace.db
+*.lock.db
+jwt.secret
+keystore.p12

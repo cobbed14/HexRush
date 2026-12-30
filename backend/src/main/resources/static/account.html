@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HexRush 用户中心</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#07111f;color:#e6f1ff;font:14px/1.5 "Microsoft YaHei",system-ui,sans-serif}
+.wrap{max-width:1080px;margin:auto;padding:24px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+a{color:#65e4ff;text-decoration:none}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-top:18px}
+.card{background:#0d1d31;border:1px solid #254a68;border-radius:14px;padding:18px}h1{margin:0;font-size:25px}h2{margin:0 0 12px;font-size:18px;color:#9fe8f5}
+label{display:block;color:#b8d0e4;margin:10px 0 4px;font-size:13px}input,select{width:100%;padding:10px;border-radius:8px;border:1px solid #356184;background:#081523;color:#fff}
+button,.btn{display:inline-block;border:0;border-radius:8px;background:#2bb8dc;color:#041521;font-weight:700;padding:10px 14px;cursor:pointer;margin:8px 6px 0 0}
+button.sec{background:#263f56;color:#e6f1ff}.notice{border-left:3px solid #ffd089;background:#2a2216;padding:8px 12px;border-radius:6px;margin-top:12px}
+.msg{padding:10px;border-radius:8px;margin-top:10px;white-space:pre-wrap;background:#102a3d}.ok{color:#9ef0c1}.err{color:#ff9ca8}
+pre{background:#06101c;padding:12px;border-radius:8px;overflow:auto;font-size:12px;color:#c8e9f5}
+</style></head>
+<body><div class="wrap">
+<div class="top"><div><h1>HEXRUSH · 用户中心</h1><div>个人信息、游戏偏好、密码与已购飞船权益自助管理</div></div>
+<nav><a href="/pay/cashier.html">模拟商城收银台</a> · <a href="/admin/login">管理端</a> · <a href="/ops">运营端</a></nav></div>
+<div class="notice">本页对接 Spring Boot 用户库（Bearer JWT）。离线桌面单人存档使用本机独立存储，不在此处同步；在线联机模式使用该账号的皮肤商店与成绩。</div>
+<div class="grid">
+<section class="card"><h2>1. 登录 / 注册</h2>
+<label>用户名</label><input id="username" autocomplete="username" placeholder="至少 3 位">
+<label>密码</label><input id="password" type="password" autocomplete="current-password" placeholder="至少 6 位">
+<label>昵称（注册时可选）</label><input id="regNick" placeholder="默认使用用户名">
+<button onclick="login(false)">登录</button><button class="sec" onclick="login(true)">注册并登录</button>
+<div id="authMsg" class="msg">未登录</div></section>
+
+<section class="card"><h2>2. 修改个人资料与游戏属性</h2>
+<label>昵称</label><input id="nickname" maxlength="32">
+<label>默认飞船</label><select id="shipId"><option value="feisar">Feisar</option><option value="overtone">Overtone</option><option value="xstarfighter">X-Star</option><option value="fighter">Fighter</option><option value="ship03">Ship 03</option></select>
+<label>音量 0–100</label><input id="soundVolume" type="number" min="0" max="100">
+<label><input id="motionEnabled" type="checkbox" style="width:auto;margin-right:8px">启用体感控制偏好</label><br>
+<button onclick="saveProfile()">保存资料与属性</button><button class="sec" onclick="loadMe()">刷新</button>
+<div id="profileMsg" class="msg">请先登录</div></section>
+
+<section class="card"><h2>3. 修改密码</h2>
+<label>当前密码</label><input id="curPwd" type="password"><label>新密码（至少 8 位）</label><input id="newPwd" type="password">
+<button onclick="changePwd()">修改密码</button><div id="pwdMsg" class="msg"></div></section>
+
+<section class="card"><h2>4. 在线皮肤商店与数字权益</h2><button class="sec" onclick="loadAssets()">刷新商店与订单</button>
+<pre id="assets">请先登录</pre></section>
+</div></div>
+<script>
+const $=id=>document.getElementById(id); let token=sessionStorage.getItem('hr_demo_token')||'';
+async function api(path,opt={}){const h=Object.assign({'Content-Type':'application/json'},opt.headers||{});if(token)h.Authorization='Bearer '+token;
+ const r=await fetch(path,Object.assign({},opt,{headers:h}));const text=await r.text();let body;try{body=JSON.parse(text)}catch{body=text}
+ if(!r.ok)throw new Error(r.status+' '+JSON.stringify(body));return body;}
+async function login(reg){try{const u=$('username').value.trim(),p=$('password').value;
+ const b=reg?{username:u,password:p,nickname:$('regNick').value.trim()||u}:{username:u,password:p};
+ const d=await api(reg?'/api/auth/register':'/api/auth/login',{method:'POST',body:JSON.stringify(b)});token=d.token;sessionStorage.setItem('hr_demo_token',token);
+ $('authMsg').textContent='登录成功：'+d.user.username;renderMe(d.user);await Promise.all([loadAssets()]);$('authMsg').className='msg ok';}catch(e){$('authMsg').textContent='失败：'+e.message;$('authMsg').className='msg err';}}
+function renderMe(u){$('nickname').value=u.nickname;$('shipId').value=u.shipId;$('soundVolume').value=u.soundVolume;$('motionEnabled').checked=!!u.motionEnabled;$('profileMsg').textContent=JSON.stringify(u,null,2);}
+async function loadMe(){if(!token){$('profileMsg').textContent='请先登录';return}try{const u=await api('/api/auth/me');renderMe(u)}catch(e){$('profileMsg').textContent=e.message}}
+async function saveProfile(){try{const b={nickname:$('nickname').value,shipId:$('shipId').value,soundVolume:Number($('soundVolume').value),motionEnabled:$('motionEnabled').checked};
+ const u=await api('/api/auth/profile',{method:'PUT',body:JSON.stringify(b)});renderMe(u);$('profileMsg').className='msg ok'}catch(e){$('profileMsg').textContent=e.message;$('profileMsg').className='msg err'}}
+async function changePwd(){try{const r=await api('/api/auth/password',{method:'POST',body:JSON.stringify({currentPassword:$('curPwd').value,newPassword:$('newPwd').value})});$('pwdMsg').textContent=r.message;$('curPwd').value='';$('newPwd').value=''}catch(e){$('pwdMsg').textContent=e.message}}
+async function loadAssets(){if(!token)return;try{const [shop,orders,ent]=await Promise.all([api('/api/shop'),api('/api/pay/orders'),api('/api/pay/entitlements')]);$('assets').textContent=JSON.stringify({skins:shop.skins,orders:orders.slice(0,8),entitlements:ent},null,2)}catch(e){$('assets').textContent=e.message}}
+if(token){loadMe();loadAssets()}
+</script></body></html>

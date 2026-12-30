@@ -24,6 +24,7 @@ test('局域网发现：按网卡计算定向广播地址，保留受限广播�
     'Wi-Fi': [{ family: 'IPv4', address: '192.168.31.77', netmask: '255.255.255.0', internal: false }],
     '以太网': [{ family: 4, address: '10.20.30.44', netmask: '255.255.0.0', internal: false }],
     'vEthernet (WSL)': [{ family: 'IPv4', address: '172.28.0.1', netmask: '255.255.240.0', internal: false }],
+    'Benchmark-TUN': [{ family: 'IPv4', address: '198.18.0.1', netmask: '255.255.255.0', internal: false }],
     'Loopback': [{ family: 'IPv4', address: '127.0.0.1', netmask: '255.0.0.0', internal: true }],
   });
   assert.ok(targets.includes('255.255.255.255'));
@@ -32,6 +33,7 @@ test('局域网发现：按网卡计算定向广播地址，保留受限广播�
   assert.ok(targets.includes('10.20.255.255'));
   assert.ok(targets.includes('172.28.15.255'));
   assert.ok(!targets.includes('127.255.255.255'));
+  assert.ok(!targets.includes('198.18.255.255'));
 });
 
 test('局域网发现：Beacon 只接受合法协议版本，清洗名称/房间码/指纹，拒绝畸形数据包', () => {

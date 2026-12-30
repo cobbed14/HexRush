@@ -115,6 +115,24 @@
   }
 
   /**
+   * 真实三轴重力采集：读取 DeviceMotionEvent.accelerationIncludingGravity 的 x/y/z（m/s²），
+   * 校验三轴均为有限数且合向量落在合理重力范围（排除 free-fall 与占位 0/NaN），
+   * 再除以标准重力并取反，使输出与重力Components相同的“向下重力”设备坐标符号约定：
+   *   gx 向右为正，gy 向上为正，gz 垂直屏幕向外为正（平放屏幕朝上时约 -1）。
+   * 返回 null 表示本帧没有可用的真实三轴，由调用方回退到 deviceorientation。
+   */
+  function normalizeDeviceGravity(raw, standardGravity) {
+    if (!raw || typeof raw !== 'object') return null;
+    if (typeof raw.x !== 'number' || typeof raw.y !== 'number' || typeof raw.z !== 'number') return null;
+    const x = raw.x, y = raw.y, z = raw.z;
+    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return null;
+    const g0 = Number.isFinite(Number(standardGravity)) && Number(standardGravity) > 1 ? Number(standardGravity) : 9.80665;
+    const magnitude = Math.sqrt(x * x + y * y + z * z);
+    if (!Number.isFinite(magnitude) || magnitude < g0 * 0.35 || magnitude > g0 * 2.2) return null;
+    return { x: -x / g0, y: -y / g0, z: -z / g0, rawX: x, rawY: y, rawZ: z, magnitude: magnitude };
+  }
+
+  /**
    * 屏幕坐标轴在设备自然坐标系中的方向（angle 为设备相对自然方向的逆时针旋转角）：
    *   屏幕右方向 r = ( cos a, -sin a )
    *   屏幕上方向 u = ( sin a,  cos a )
@@ -183,39 +201,55 @@
     let hasFilter = false;
     let fx = 0;
     let fy = 0;
+    let fz = 0;
     let calibrated = false;
     let n0x = 0;
     let n0y = 0;
+    let n0z = 0;
     let pendingCalibrate = true;
     let calAngle = null;
     let samples = 0;
     let lastAngle = 0;
+    let lastSource = null;
 
     function feed(sample) {
       if (!sample) return null;
-      const beta = sample.beta;
-      const gamma = sample.gamma;
-      // 仅接受数值类型：不同浏览器在传感器不可用时可能给出 null / undefined / NaN
-      if (typeof beta !== 'number' || typeof gamma !== 'number') return null;
-      if (!Number.isFinite(beta) || !Number.isFinite(gamma)) return null;
-
-      const g = gravityComponents(beta, gamma);
+      let g;
+      let rawGravity = null;
+      let source = 'deviceorientation';
+      const raw = normalizeDeviceGravity(sample.rawGravity || sample.raw);
+      if (cfg.preferRaw !== false && raw) {
+        g = { gx: raw.x, gy: raw.y, gz: raw.z };
+        rawGravity = { x: raw.rawX, y: raw.rawY, z: raw.rawZ, magnitude: raw.magnitude };
+        source = 'devicemotion';
+      } else {
+        const beta = sample.beta;
+        const gamma = sample.gamma;
+        // 仅接受数值类型：不同浏览器在传感器不可用时可能给出 null / undefined / NaN
+        if (typeof beta !== 'number' || typeof gamma !== 'number') return null;
+        if (!Number.isFinite(beta) || !Number.isFinite(gamma)) return null;
+        g = gravityComponents(beta, gamma);
+      }
       if (!hasFilter) {
         fx = g.gx;
         fy = g.gy;
+        fz = g.gz;
         hasFilter = true;
       } else {
         const a = cfg.smoothing;
         fx += (g.gx - fx) * a;
         fy += (g.gy - fy) * a;
+        fz += (g.gz - fz) * a;
       }
       const angle = normalizeAngle(sample.angle);
       samples += 1;
       lastAngle = angle;
+      lastSource = source;
 
       if (pendingCalibrate || !calibrated) {
         n0x = fx;
         n0y = fy;
+        n0z = fz;
         calibrated = true;
         calAngle = angle;
         pendingCalibrate = false;
@@ -235,6 +269,9 @@
       return {
         gx: fx,
         gy: fy,
+        gz: fz,
+        source: source,
+        rawGravity: rawGravity,
         deltaX: dx,
         deltaY: dy,
         steer: steer,
@@ -263,13 +300,16 @@
       hasFilter = false;
       fx = 0;
       fy = 0;
+      fz = 0;
       calibrated = false;
       n0x = 0;
       n0y = 0;
+      n0z = 0;
       pendingCalibrate = true;
       calAngle = null;
       samples = 0;
       lastAngle = 0;
+      lastSource = null;
     }
 
     function getConfig() {
@@ -283,7 +323,9 @@
         calibrated: calibrated,
         calAngle: calAngle,
         samples: samples,
-        neutral: { gx: n0x, gy: n0y }
+        preferRaw: cfg.preferRaw !== false,
+        lastSource: lastSource,
+        neutral: { gx: n0x, gy: n0y, gz: n0z }
       };
     }
 
@@ -621,6 +663,7 @@
     softDeadzone: softDeadzone,
     normalizeAngle: normalizeAngle,
     gravityComponents: gravityComponents,
+    normalizeDeviceGravity: normalizeDeviceGravity,
     screenProjection: screenProjection,
     virtualOrientationAngle: virtualOrientationAngle,
     shouldHoldPageLandscape: shouldHoldPageLandscape,

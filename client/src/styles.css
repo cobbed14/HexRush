@@ -156,6 +156,17 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cyan); outl
 .auth-msg { min-height: 20px; margin: 10px 0 0; color: #ff9bae; font-size: 12px; line-height: 1.6; }
 .auth-note { margin: 14px 0 0; padding-top: 14px; border-top: 1px solid rgba(128, 200, 255, 0.1); color: var(--dim); font-size: 11px; line-height: 1.7; }
 .auth-note a { color: var(--cyan); text-decoration: none; }
+/* v0.6.0 车手登录弹窗 · 管理员登录与双端控制台入口 */
+.auth-tabs.has-admin { grid-template-columns: repeat(3, 1fr); }
+.auth-tabs.has-admin .auth-tab { padding: 9px 4px; font-size: 12px; }
+.auth-admin-panel { margin-top: 2px; }
+.auth-admin-panel .auth-sub b { color: var(--mint); }
+.admin-group { margin: 4px 0 12px; }
+.admin-group-title { display: block; margin-bottom: 7px; color: var(--dim); font-size: 11px; letter-spacing: 1.4px; }
+.admin-links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.admin-link { padding: 9px 6px; border: 1px solid var(--line); border-radius: 9px; color: var(--ink); background: rgba(2, 9, 20, 0.55); font-size: 12px; cursor: pointer; transition: border-color .16s, background .16s, color .16s; }
+.admin-link:hover { border-color: rgba(87, 230, 255, 0.62); background: rgba(87, 230, 255, 0.1); color: #fff; }
+.auth-admin-panel .auth-msg { margin-top: 4px; }
 
 /* ---------------------------- lobby ---------------------------- */
 .lobby-screen { padding: 0 clamp(22px, 3.6vw, 56px) 36px; }

@@ -1,6 +1,6 @@
 // HexRush 入口：登录 → 大厅 → 手机配对 → 装载 HexGL → 竞速 → 结算上传。
 import './styles.css';
-import { CONFIG, TRACKS, resolveTrackId, getModeConfig } from './config.js';
+import { CONFIG, TRACKS, resolveTrackId, getModeConfig, parseQualityParam } from './config.js';
 import { InputManager } from './input/input.js';
 import { UI } from './ui/ui.js';
 import { NetClient } from './net/ws.js';
@@ -341,8 +341,8 @@ class App {
   _bootEngine() {
     if (this.frameReady || this._booting || !this._frameLoaded) return;
     this._booting = true;
-    const fromQuery = Number(new URLSearchParams(location.search).get('quality'));
-    const quality = Number.isFinite(fromQuery) && fromQuery >= 0 ? fromQuery : CONFIG.engine.quality;
+    // 缺省/非法 quality 回退默认高画质；不能直接 Number(null)=0，否则网页在线端会落到 0 档半分辨率而模糊。
+    const quality = parseQualityParam(location.search, CONFIG.engine.quality);
     this._postFrame({ type: 'boot', quality, shipId: this.shipId, trackId: this.trackId });
   }
 

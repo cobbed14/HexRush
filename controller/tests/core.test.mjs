@@ -10,6 +10,49 @@ const approx = (actual, expected, eps = 1e-3, msg) => {
   assert.ok(Math.abs(actual - expected) <= eps, (msg || '') + ` 期望≈${expected}，实际=${actual}`);
 };
 
+/* ------------------------------ v12 真实三轴重力采集 ------------------------------ */
+
+test('normalizeDeviceGravity：三轴真实重力归一化、符号与异常过滤', () => {
+  const flat = Core.normalizeDeviceGravity({ x: 0, y: 0, z: 9.80665 });
+  assert.ok(flat !== null);
+  approx(flat.x, 0); approx(flat.y, 0); approx(flat.z, -1);
+  approx(flat.rawZ, 9.80665, 1e-6);
+  assert.equal(Core.normalizeDeviceGravity(null), null);
+  assert.equal(Core.normalizeDeviceGravity({ x: null, y: 0, z: 9.8 }), null);
+  assert.equal(Core.normalizeDeviceGravity({ x: 0, y: 0, z: 0 }), null, '全零占位必须回退');
+  assert.equal(Core.normalizeDeviceGravity({ x: 40, y: 0, z: 0 }), null, '超出合理重力范围必须回退');
+  assert.equal(Core.normalizeDeviceGravity({ x: 0, y: 0, z: Number.NaN }), null);
+});
+
+test('createTiltMapper：真实 DeviceMotion 三轴优先并驱动转向/推进/刹车', () => {
+  const mapper = Core.createTiltMapper({ preferRaw: true });
+  const g = 9.80665;
+  // 初始平放中立：raw z≈+g，映射后设备重力 gz≈-1。
+  const rest = mapper.feed({ rawGravity: { x: 0, y: 0, z: g }, angle: 0 });
+  assert.equal(rest.source, 'devicemotion');
+  approx(rest.gx, 0); approx(rest.gy, 0); approx(rest.gz, -1);
+  assert.ok(rest.rawGravity && typeof rest.rawGravity.x === 'number');
+  // 右侧压低：加速度计 proper acceleration 的 x 为负，取反后 gx>0，按现有约定应右转 steer>0。
+  let right = null;
+  for (let i = 0; i < 60; i++) right = mapper.feed({ rawGravity: { x: -3.2, y: 0, z: 9.2 }, angle: 0 });
+  assert.ok(right.source === 'devicemotion' && right.gx > 0 && right.steer > 0);
+  assert.ok(right.rawGravity.x === -3.2 && right.rawGravity.y === 0 && right.rawGravity.z === 9.2);
+  // 重新校准：当前姿态设中立，输出归零。
+  mapper.calibrate();
+  const neutral = mapper.feed({ rawGravity: { x: -3.2, y: 0, z: 9.2 }, angle: 0 });
+  approx(neutral.steer, 0); approx(neutral.throttle, 0); approx(neutral.brake, 0);
+});
+
+test('createTiltMapper：DeviceMotion 缺失或非法时自动回退 deviceorientation', () => {
+  const mapper = Core.createTiltMapper({ preferRaw: true });
+  const fallback = mapper.feed({ rawGravity: { x: null, y: null, z: null }, beta: 0, gamma: 20, angle: 0 });
+  assert.ok(fallback);
+  assert.equal(fallback.source, 'deviceorientation');
+  assert.equal(fallback.rawGravity, null);
+  const orientation = Core.createTiltMapper({ preferRaw: false }).feed({ rawGravity: { x: 0, y: 0, z: 9.8 }, beta: 0, gamma: 20, angle: 0 });
+  assert.equal(orientation.source, 'deviceorientation');
+});
+
 function feedMany(mapper, beta, gamma, angle, n = 40) {
   let out = null;
   for (let i = 0; i < n; i++) out = mapper.feed({ beta, gamma, angle });

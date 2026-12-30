@@ -769,9 +769,13 @@ class ArenaApp {
     const trackId = this.room?.trackId && this.tracksById[this.room.trackId] ? this.room.trackId : this.selectedTrackId;
     if (this.engine && this.engine.trackId !== trackId) this._resetEngine();
     if (!this.engine) {
-      const param = Number(new URLSearchParams(location.search).get('quality'));
+      // URL 没有 ?quality= 时 get() 返回 null，Number(null) === 0 会被误判成低画质 0 档（半分辨率导致模糊）；
+      // 这里显式区分“缺省/空串/非法值”并回退到平台默认档（桌面 2 高档，手机 1 中档）。
+      const rawQuality = new URLSearchParams(location.search).get('quality');
+      const param = rawQuality === null || rawQuality.trim() === '' ? NaN : Number(rawQuality);
       const coarse = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
-      const quality = [0, 1, 2].includes(param) ? param : (coarse || innerWidth < 820 ? 1 : 2);
+      const defaultQuality = coarse || innerWidth < 820 ? 1 : 2;
+      const quality = Number.isInteger(param) && param >= 0 && param <= 3 ? param : defaultQuality;
       this.engineReady = false;
       this.engineFailed = false;
       this.enginePercent = 0;

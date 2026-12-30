@@ -41,6 +41,10 @@ public class SchemaUpgrader implements ApplicationRunner {
             ensureIndex(con, "race_record", "idx_race_track_mode_total", "track, mode, total_ms");
             ensureIndex(con, "race_record", "idx_race_track_mode_lap", "track, mode, best_lap_ms");
             ensureIndex(con, "race_record", "idx_race_user_track_mode", "user_id, track, mode");
+            ensureColumn(con, "user", "ship_id", "ALTER TABLE `user` ADD COLUMN ship_id VARCHAR(32) NOT NULL DEFAULT 'feisar'");
+            ensureColumn(con, "user", "sound_volume", "ALTER TABLE `user` ADD COLUMN sound_volume INT NOT NULL DEFAULT 80");
+            ensureColumn(con, "user", "motion_enabled", "ALTER TABLE `user` ADD COLUMN motion_enabled TINYINT(1) NOT NULL DEFAULT 1");
+            ensureColumn(con, "admin_user", "role", "ALTER TABLE admin_user ADD COLUMN role VARCHAR(32) NOT NULL DEFAULT 'SUPER_ADMIN'");
         } catch (SQLException e) {
             throw new IllegalStateException("v9.1 数据库结构升级失败: " + e.getMessage(), e);
         }
@@ -48,13 +52,19 @@ public class SchemaUpgrader implements ApplicationRunner {
 
     private boolean hasColumn(Connection con, String table, String column) throws SQLException {
         try (Statement st = con.createStatement();
-             ResultSet rs = st.executeQuery("SELECT * FROM " + table + " WHERE 1=0")) {
+             ResultSet rs = st.executeQuery("SELECT * FROM `" + table + "` WHERE 1=0")) {
             ResultSetMetaData md = rs.getMetaData();
             for (int i = 1; i <= md.getColumnCount(); i++) {
                 if (column.equalsIgnoreCase(md.getColumnName(i))) return true;
             }
             return false;
         }
+    }
+
+    private void ensureColumn(Connection con, String table, String column, String ddl) throws SQLException {
+        if (hasColumn(con, table, column)) return;
+        jdbc.execute(ddl);
+        log.info("v12 迁移：{} 新增列 {}", table, column);
     }
 
     private boolean hasIndex(Connection con, String table, String index) throws SQLException {

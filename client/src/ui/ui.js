@@ -122,6 +122,7 @@ export class UI {
   showLogin(onSubmit) {
     const rt = desktopRuntime();
     const online = desktopMode() === 'online';
+    const adminBridge = (typeof window !== 'undefined' && window.hexrushDesktop && window.hexrushDesktop.admin) || null;
     const authNote = rt
       ? (online
         ? `在线模式 · 已连接 ${escapeHtml(rt.serverUrl || '联机服务器')}，登录后成绩写入联机服务器排行榜；手机手柄由后端配对。`
@@ -159,42 +160,145 @@ export class UI {
             <div class="auth-card">
               <div class="auth-head"><h2>车手登录</h2><span>${rt ? (online ? 'ONLINE LEAGUE' : 'OFFLINE MODE') : 'PILOT ACCESS'}</span></div>
               <p class="auth-sub">${rt ? `当前：${online ? '在线' : '离线'}模式 · ${online ? '成绩写入联机服务器排行榜' : '成绩保存在本机档案'}。` : '登录后成绩会写入赛道排行榜；没有账号可直接注册。'}</p>
-              <div class="auth-tabs" role="tablist">
+              <div class="auth-tabs${adminBridge ? ' has-admin' : ''}" role="tablist">
                 <button class="auth-tab is-active" id="tab-login" type="button">登录</button>
                 <button class="auth-tab" id="tab-register" type="button">注册新车手</button>
+                ${adminBridge ? '<button class="auth-tab" id="tab-admin" type="button">管理员登录</button>' : ''}
               </div>
               <form id="login-form" novalidate>
-                <label class="auth-field"><span>车手用户名</span><input id="username" autocomplete="username" maxlength="32" placeholder="3–32 位字母、数字或下划线" /></label>
-                <label class="auth-field"><span>进入许可密码</span><input id="password" type="password" autocomplete="current-password" maxlength="64" placeholder="至少 6 位密码" /></label>
+                <label class="auth-field"><span id="field-user-label">车手用户名</span><input id="username" autocomplete="username" maxlength="32" placeholder="3–32 位字母、数字或下划线" /></label>
+                <label class="auth-field"><span id="field-pass-label">进入许可密码</span><input id="password" type="password" autocomplete="current-password" maxlength="64" placeholder="至少 6 位密码" /></label>
                 <button class="hr-btn primary auth-submit" id="submit-btn" type="submit">进入维修区</button>
                 <p class="auth-msg" id="login-msg" role="alert"></p>
               </form>
+              <div class="auth-admin-panel hr-hidden" id="admin-panel"></div>
               <p class="auth-note">${authNote}${rt ? ' ' : '配置见 '}<a href="#" id="login-about2">引擎与许可</a>。</p>
             </div>
           </section>
         </div>
       </div>`);
     let mode = 'login';
+    const tabsEl = this.screenRoot.querySelector('.auth-tabs');
     const tabLogin = this.screenRoot.querySelector('#tab-login');
     const tabReg = this.screenRoot.querySelector('#tab-register');
+    const tabAdmin = this.screenRoot.querySelector('#tab-admin');
+    const loginForm = this.screenRoot.querySelector('#login-form');
     const submit = this.screenRoot.querySelector('#submit-btn');
     const msg = this.screenRoot.querySelector('#login-msg');
+    const usernameInput = this.screenRoot.querySelector('#username');
+    const passwordInput = this.screenRoot.querySelector('#password');
+    const userLabel = this.screenRoot.querySelector('#field-user-label');
+    const passLabel = this.screenRoot.querySelector('#field-pass-label');
+    const adminPanel = this.screenRoot.querySelector('#admin-panel');
+    const adminGroups = adminBridge ? [
+      { title: '用户端', items: [
+        { id: 'user-account', label: '用户中心' },
+        { id: 'user-cashier', label: '收银台' },
+        { id: 'user-game', label: '游戏主页' },
+      ] },
+      { title: '管理端', items: [
+        { id: 'admin-users', label: '用户管理' },
+        { id: 'admin-game-info', label: '游戏信息' },
+        { id: 'admin-records', label: '成绩记录' },
+        { id: 'admin-announcements', label: '公告管理' },
+        { id: 'admin-password', label: '修改密码' },
+        { id: 'ops-dashboard', label: '运营端' },
+      ] },
+    ] : [];
+    const adminRoleText = (role) => (role === 'OPS' ? '运营管理员' : '系统管理员');
     const switchMode = (next) => {
       mode = next;
       tabLogin.classList.toggle('is-active', next === 'login');
       tabReg.classList.toggle('is-active', next === 'register');
-      submit.textContent = next === 'login' ? '进入维修区' : '注册并进入维修区';
+      if (tabAdmin) tabAdmin.classList.toggle('is-active', next === 'admin');
+      const isAdmin = next === 'admin';
+      submit.textContent = isAdmin ? '管理员登录' : (next === 'login' ? '进入维修区' : '注册并进入维修区');
+      userLabel.textContent = isAdmin ? '管理员账号' : '车手用户名';
+      passLabel.textContent = isAdmin ? '管理员密码' : '进入许可密码';
+      usernameInput.placeholder = isAdmin ? '请输入管理员账号' : '3–32 位字母、数字或下划线';
+      passwordInput.placeholder = isAdmin ? '请输入管理员密码' : '至少 6 位密码';
+      usernameInput.setAttribute('autocomplete', isAdmin ? 'off' : 'username');
+      passwordInput.setAttribute('autocomplete', isAdmin ? 'off' : 'current-password');
       msg.textContent = '';
+    };
+    // v0.6.0：只有管理员登录成功后，才把「用户端 / 管理端」页面入口渲染进 DOM。
+    const showAdminPanel = (status) => {
+      const logged = !!(status && status.loggedIn);
+      loginForm.classList.toggle('hr-hidden', logged);
+      tabsEl.classList.toggle('hr-hidden', logged);
+      adminPanel.classList.toggle('hr-hidden', !logged);
+      adminPanel.dataset.loggedIn = logged ? '1' : '0';
+      if (!logged) {
+        adminPanel.innerHTML = '';
+        return;
+      }
+      adminPanel.innerHTML = `
+        <div class="auth-head"><h2>管理员控制台</h2><span>ADMIN CONSOLE</span></div>
+        <p class="auth-sub">已登录：<b>${escapeHtml(status.username || '管理员')}</b>（${adminRoleText(status.role)}）。以下用户端与管理端页面仅管理员登录后可见。</p>
+        ${adminGroups.map((g) => `
+          <div class="admin-group">
+            <span class="admin-group-title">${g.title}</span>
+            <div class="admin-links">${g.items.map((it) => `<button class="admin-link" type="button" data-admin-page="${it.id}">${it.label}</button>`).join('')}</div>
+          </div>`).join('')}
+        <p class="auth-msg" id="admin-msg" role="alert"></p>
+        <button class="hr-btn ghost auth-submit" id="admin-logout" type="button">退出管理员登录</button>`;
+      const adminMsg = adminPanel.querySelector('#admin-msg');
+      adminPanel.querySelectorAll('[data-admin-page]').forEach((btn) => {
+        btn.onclick = async () => {
+          if (adminMsg) adminMsg.textContent = '';
+          try {
+            const res = await adminBridge.openConsole(btn.dataset.adminPage);
+            if (res && res.ok === false && adminMsg) adminMsg.textContent = res.message || '打开控制台页面失败';
+          } catch (e) {
+            if (adminMsg) adminMsg.textContent = (e && e.message) || '打开控制台页面失败';
+          }
+        };
+      });
+      const logoutBtn = adminPanel.querySelector('#admin-logout');
+      if (logoutBtn) {
+        logoutBtn.onclick = async () => {
+          try { await adminBridge.logout(); } catch (e) { /* 主进程会同步回退状态 */ }
+          showAdminPanel({ loggedIn: false });
+          switchMode('login');
+        };
+      }
     };
     tabLogin.onclick = () => switchMode('login');
     tabReg.onclick = () => switchMode('register');
-    this.screenRoot.querySelector('#login-form').addEventListener('submit', async (ev) => {
+    if (tabAdmin) tabAdmin.onclick = () => switchMode('admin');
+    loginForm.addEventListener('submit', async (ev) => {
       ev.preventDefault();
       if (submit.disabled) return;
-      const username = this.screenRoot.querySelector('#username').value.trim();
-      const password = this.screenRoot.querySelector('#password').value;
+      const username = usernameInput.value.trim();
+      const password = passwordInput.value;
       if (!username || !password) {
-        msg.textContent = '请输入用户名和密码。';
+        msg.textContent = mode === 'admin' ? '请输入管理员账号和密码。' : '请输入用户名和密码。';
+        return;
+      }
+      if (mode === 'admin') {
+        if (!adminBridge) {
+          msg.textContent = '当前环境不支持管理员登录。';
+          return;
+        }
+        submit.disabled = true;
+        submit.textContent = '正在启动管理服务…';
+        msg.textContent = '';
+        try {
+          const res = await adminBridge.login(username, password);
+          submit.disabled = false;
+          submit.textContent = '管理员登录';
+          if (res && res.ok) {
+            usernameInput.value = '';
+            passwordInput.value = '';
+            showAdminPanel({ loggedIn: true, username: res.username, role: res.role });
+          } else {
+            msg.textContent = (res && res.message) || '管理员登录失败。';
+          }
+        } catch (e) {
+          msg.textContent = (e && e.message) || '管理员登录失败。';
+          submit.disabled = false;
+          submit.textContent = '管理员登录';
+        }
         return;
       }
       submit.disabled = true;
@@ -211,6 +315,12 @@ export class UI {
     const openAbout = (ev) => { ev.preventDefault(); this.showAbout(); };
     this.screenRoot.querySelector('#login-about').onclick = openAbout;
     this.screenRoot.querySelector('#login-about2').onclick = openAbout;
+    if (adminBridge) {
+      Promise.resolve(adminBridge.status())
+        .then((status) => showAdminPanel(status || { loggedIn: false }))
+        .catch(() => showAdminPanel({ loggedIn: false }));
+      if (typeof adminBridge.onChanged === 'function') adminBridge.onChanged((status) => showAdminPanel(status || { loggedIn: false }));
+    }
   }
 
   // ------------------------------ 赛制大厅 ------------------------------

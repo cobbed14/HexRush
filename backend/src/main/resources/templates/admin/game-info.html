@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>游戏信息修改</title>
+<link href="/vendor/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<nav class="navbar navbar-dark bg-primary mb-4"><div class="container-fluid">
+  <span class="navbar-brand">HexRush 极速光轨 · 管理端</span>
+  <div>
+    <a class="btn btn-outline-light btn-sm" href="/admin/users">用户</a>
+    <a class="btn btn-outline-light btn-sm" href="/admin/game-info">游戏信息</a>
+    <a class="btn btn-outline-light btn-sm" href="/admin/records">对局记录</a>
+    <a class="btn btn-outline-light btn-sm" href="/admin/announcements">公告</a>
+    <a class="btn btn-warning btn-sm" href="/ops" th:if="${role == 'SUPER_ADMIN'}">运营端</a>
+    <a class="btn btn-outline-light btn-sm" href="/admin/logout">退出</a>
+  </div>
+</div></nav>
+<div class="container" style="max-width:920px">
+  <div th:if="${saved}" class="alert alert-success">游戏信息已保存并写入审计日志，公开接口 <code>/api/game/info</code> 已实时返回新值。</div>
+  <div class="card shadow-sm mb-3"><div class="card-body">
+    <h4 class="mb-1">游戏信息修改（课程演示）</h4>
+    <p class="text-muted">对应评分项 D 的“游戏信息修改”。修改持久化到 <code>game_setting</code> 表，并可在公开接口立即核验。</p>
+    <form method="post" th:action="@{/admin/game-info}">
+      <div class="row g-3">
+        <div class="col-md-6"><label class="form-label">游戏名称</label><input class="form-control" name="gameTitle" maxlength="48" required th:value="${info.gameTitle}"></div>
+        <div class="col-md-6"><label class="form-label">赛季/版本说明</label><input class="form-control" name="seasonLabel" maxlength="64" required th:value="${info.seasonLabel}"></div>
+        <div class="col-md-6"><label class="form-label">推荐赛道</label>
+          <select class="form-select" name="recommendedTrack">
+            <option th:each="t : ${tracks}" th:value="${t.id}" th:text="${t.nameZh + ' (' + t.id + ')'}" th:selected="${t.id == info.recommendedTrack}"></option>
+          </select>
+        </div>
+        <div class="col-md-6"><label class="form-label">默认房间人数（2–8）</label><input class="form-control" type="number" min="2" max="8" name="defaultRoomSize" required th:value="${info.defaultRoomSize}"></div>
+        <div class="col-12"><label class="form-label">游戏内公告提示</label><textarea class="form-control" name="serverNotice" rows="3" maxlength="200" required th:text="${info.serverNotice}"></textarea></div>
+      </div>
+      <button class="btn btn-success mt-3" type="submit">保存游戏信息</button>
+      <a class="btn btn-outline-primary mt-3" href="/api/game/info" target="_blank" rel="noopener">打开公开 JSON 核验</a>
+    </form>
+  </div></div>
+</div>
+</body></html>

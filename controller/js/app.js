@@ -419,6 +419,8 @@
     mapper: Core.createTiltMapper(),
     listening: false,
     samples: 0,
+    rawSamples: 0,
+    rawAt: 0,
     last: null,
     lastAt: 0,
     watchTimer: null
@@ -442,18 +444,19 @@
    */
   function gyroEnvironment() {
     const hasEvent = typeof window.DeviceOrientationEvent !== 'undefined';
+    const hasMotion = typeof window.DeviceMotionEvent !== 'undefined';
     return {
       secure: window.isSecureContext !== false,
       hasDeviceOrientationEvent: hasEvent,
+      hasDeviceMotionEvent: hasMotion,
+      prefersRawThreeAxis: hasMotion && typeof window.DeviceMotionEvent !== 'undefined',
       needsPermissionPrompt: hasEvent && typeof window.DeviceOrientationEvent.requestPermission === 'function',
       protocol: window.location.protocol,
       origin: window.location.origin
     };
   }
 
-  function onOrientation(ev) {
-    if (!tilt.want) return;
-    const out = tilt.mapper.feed({ beta: ev.beta, gamma: ev.gamma, angle: readAngle() });
+  function acceptTiltOutput(out) {
     if (!out) return;
     tilt.samples += 1;
     tilt.last = out;
@@ -467,15 +470,35 @@
     }
   }
 
+  function onOrientation(ev) {
+    if (!tilt.want) return;
+    // 真实 DeviceMotion 三轴正在供数时优先使用原始重力；断流 500ms 后才回退到方向角推导。
+    if (tilt.rawAt && performance.now() - tilt.rawAt < 500) return;
+    acceptTiltOutput(tilt.mapper.feed({ beta: ev.beta, gamma: ev.gamma, angle: readAngle() }));
+  }
+
+  function onDeviceMotion(ev) {
+    if (!tilt.want || !ev || !ev.accelerationIncludingGravity) return;
+    const out = tilt.mapper.feed({ rawGravity: ev.accelerationIncludingGravity, angle: readAngle() });
+    if (!out || out.source !== 'devicemotion') return;
+    tilt.rawAt = performance.now();
+    tilt.rawSamples += 1;
+    acceptTiltOutput(out);
+  }
+
   function addOrientationListener() {
     if (tilt.listening) return;
     window.addEventListener('deviceorientation', onOrientation, { passive: true });
+    if (typeof window.DeviceMotionEvent !== 'undefined') {
+      window.addEventListener('devicemotion', onDeviceMotion, { passive: true });
+    }
     tilt.listening = true;
   }
 
   function removeOrientationListener() {
     if (!tilt.listening) return;
     window.removeEventListener('deviceorientation', onOrientation);
+    window.removeEventListener('devicemotion', onDeviceMotion);
     tilt.listening = false;
   }
 
@@ -486,6 +509,8 @@
     tilt.mapper.reset();
     tilt.last = null;
     tilt.samples = 0;
+    tilt.rawSamples = 0;
+    tilt.rawAt = 0;
     setTiltStatus(status);
     // 手机端没有虚拟摇杆可降级：保留 tilt 模式、方向输入归零，等待用户重试传感器。
     if (state.started) applyModeUI();
@@ -499,6 +524,8 @@
     tilt.mapper.reset();
     tilt.last = null;
     tilt.samples = 0;
+    tilt.rawSamples = 0;
+    tilt.rawAt = 0;
     setTiltStatus('off');
     updateHint();
     if (message !== false) toast(message || '陀螺仪已停用', { ms: 2000 });
@@ -540,10 +567,25 @@
       return false;
     }
     tilt.samples = 0;
+    tilt.rawSamples = 0;
+    tilt.rawAt = 0;
     tilt.last = null;
     tilt.mapper.reset();
     setTiltStatus('waiting');
     addOrientationListener();
+    // iOS 13+ 的 DeviceMotion 可能单独要求授权；未授权也不阻断已授权的方向角回退。
+    try {
+      if (typeof window.DeviceMotionEvent !== 'undefined'
+          && typeof window.DeviceMotionEvent.requestPermission === 'function') {
+        const motionPermission = await window.DeviceMotionEvent.requestPermission();
+        if (tilt.want && motionPermission !== 'granted') {
+          console.warn('[tilt] DeviceMotion 未授权，回退到 deviceorientation');
+        }
+      }
+    } catch (err) {
+      console.warn('[tilt] DeviceMotion requestPermission 失败，保留方向角回退', err);
+    }
+    if (!tilt.want) { setTiltStatus('off'); return false; }
     if (tilt.watchTimer) clearTimeout(tilt.watchTimer);
     tilt.watchTimer = setTimeout(function () {
       tilt.watchTimer = null;
@@ -1687,9 +1729,11 @@
       tilt: {
         status: tilt.status,
         samples: tilt.samples,
+        rawSamples: tilt.rawSamples,
+        rawAt: tilt.rawAt,
         lastAt: tilt.lastAt,
         fresh: Core.isTiltSampleFresh(tilt, performance.now()),
-        last: tilt.last ? { steer: tilt.last.steer, throttle: tilt.last.throttle, brake: tilt.last.brake, deltaX: tilt.last.deltaX, deltaY: tilt.last.deltaY, angle: tilt.last.angle } : null
+        last: tilt.last ? { steer: tilt.last.steer, throttle: tilt.last.throttle, brake: tilt.last.brake, deltaX: tilt.last.deltaX, deltaY: tilt.last.deltaY, angle: tilt.last.angle, gx: tilt.last.gx, gy: tilt.last.gy, gz: tilt.last.gz, source: tilt.last.source, rawGravity: tilt.last.rawGravity } : null
       },
       angle: readAngle(),
       landscapeGuard: {

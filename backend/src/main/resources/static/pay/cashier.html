@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HexRush 课程模拟商城 · 收银台</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 20% 0,#153b57,#07111f 52%);color:#e6f1ff;font:14px/1.5 "Microsoft YaHei",system-ui,sans-serif}
+.wrap{max-width:1200px;margin:auto;padding:24px}header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}h1{margin:0;font-size:27px}h2{margin:0 0 12px;color:#9fe8f5;font-size:19px}
+a{color:#65e4ff;text-decoration:none}.banner{margin:16px 0;padding:11px 14px;border-radius:10px;background:#352615;border:1px solid #d9a64c;color:#ffe0a6;font-weight:700}
+.loginbar{display:flex;gap:10px;flex-wrap:wrap;align-items:end;background:#0d1d31;border:1px solid #244c6a;padding:14px;border-radius:12px}.loginbar label{font-size:12px;color:#a9c2d8}.loginbar input{display:block;margin-top:4px;padding:9px;border-radius:7px;border:1px solid #356184;background:#071523;color:#fff}
+button,.btn{border:0;border-radius:8px;background:#2bb8dc;color:#041521;font-weight:700;padding:9px 13px;cursor:pointer;margin:3px}button:hover{filter:brightness(1.08)}button.sec{background:#29435c;color:#eaf5ff}button.ok{background:#58d68d}button.warn{background:#f5b041}button.danger{background:#ec7063}button:disabled{opacity:.45;cursor:not-allowed}
+.products{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin:18px 0}.product{background:linear-gradient(145deg,#102a42,#0a192b);border:1px solid #2b5b7c;border-radius:16px;padding:20px;position:relative;overflow:hidden}.product:before{content:"";position:absolute;inset:0 auto auto 0;width:100%;height:4px;background:linear-gradient(90deg,#56e0ff,#b28cff)}.price{font:700 30px Bahnschrift,Consolas,sans-serif;color:#65e4ff}.tag{font-size:12px;color:#a9c8de}
+.cols{display:grid;grid-template-columns:1.05fr .95fr;gap:16px}@media(max-width:900px){.cols{grid-template-columns:1fr}}.card{background:#0d1d31;border:1px solid #244c6a;border-radius:14px;padding:16px;margin-bottom:16px}
+table{width:100%;border-collapse:collapse;font-size:12px}th,td{padding:8px;border-bottom:1px solid #1d3951;text-align:left}th{color:#9fb9cf}.pill{display:inline-block;padding:2px 8px;border-radius:99px;background:#1d3b54;color:#bcecff}.pill.FULFILLED{color:#9ef0c1;border:1px solid #3d8d67}.pill.FAILED,.pill.CANCELLED{color:#ffb3a8}
+pre{background:#06101c;border-radius:8px;padding:12px;max-height:330px;overflow:auto;font-size:12px;color:#c8e9f5}.timeline{font-size:13px}.event{padding:7px 10px;border-left:3px solid #3dc5e8;background:#0f263b;margin-bottom:6px;border-radius:4px}
+</style></head>
+<body><div class="wrap">
+<header><div><h1>HEXRUSH <span style="color:#65e4ff">模拟商城收银台</span></h1><div class="tag">J2EE Web · 订单状态机 · 幂等防重 · 权益履约 · 财务对账</div></div>
+<nav><a href="/account.html">用户中心</a> · <a href="/admin/login">管理端</a> · <a href="/ops">运营端</a></nav></header>
+<div class="banner">仅课程模拟支付 · 渠道 MOCK_SANDBOX · 不接真实支付渠道 · 不产生任何真实扣款</div>
+<div class="loginbar">
+ <div><label>玩家账号</label><input id="username" value="demo_racer"></div>
+ <div><label>密码</label><input id="password" type="password" value="demo12345"></div>
+ <button onclick="login(false)">登录</button><button class="sec" onclick="login(true)">注册演示账号</button>
+ <span id="who">当前未登录</span>
+</div>
+<div id="products" class="products"></div>
+<div class="card" style="margin-bottom:16px"><b>幂等防重演示：</b><button id="btnReplay" class="warn" disabled onclick="replayLast()">用同一 Idempotency-Key 重放上次下单</button><span id="idemHint" class="tag">先创建任意一笔订单，再点此按钮，将返回同一 orderNo 且不新增记录。</span></div>
+<div class="cols">
+<div class="card"><h2>我的模拟订单</h2><button class="sec" onclick="refreshAll()">刷新订单</button>
+<table><thead><tr><th>订单号</th><th>商品</th><th>金额</th><th>状态</th><th>操作</th></tr></thead><tbody id="orderRows"></tbody></table></div>
+<div>
+<div class="card"><h2>订单事件与回执（点击订单查看）</h2><div id="timeline" class="timeline">暂无选中订单</div><pre id="detail">点击任一订单查看状态事件与回执</pre></div>
+<div class="card"><h2>我的已解锁皮肤（与 /api/shop 同步）</h2><pre id="skins">请先登录</pre></div>
+</div></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);let token=sessionStorage.getItem('hr_pay_token')||'',lastKey='',lastProduct='';
+async function api(path,opt={}){const h=Object.assign({'Content-Type':'application/json'},opt.headers||{});if(token)h.Authorization='Bearer '+token;
+ const r=await fetch(path,Object.assign({},opt,{headers:h}));const t=await r.text();let b;try{b=JSON.parse(t)}catch{b=t}if(!r.ok)throw new Error(r.status+' '+JSON.stringify(b));return b}
+async function login(reg){try{const u=$('username').value.trim(),p=$('password').value;const b=reg?{username:u,password:p,nickname:u}:{username:u,password:p};
+ const d=await api(reg?'/api/auth/register':'/api/auth/login',{method:'POST',body:JSON.stringify(b)});token=d.token;sessionStorage.setItem('hr_pay_token',token);$('who').textContent='已登录：'+d.user.username;await refreshAll()}catch(e){alert('登录失败：'+e.message)}}
+async function loadProducts(){const d=await api('/api/pay/products');$('products').innerHTML=d.products.map(p=>`<div class="product"><div class="tag">DIGITAL SKIN · ${p.shipId}</div><h2 style="font-size:22px;color:#fff;margin-top:8px">${p.name}</h2><div class="price">¥ ${(p.amountCents/100).toFixed(2)}</div><p class="tag">${p.description}</p><button class="ok" onclick="createOrder('${p.id}')">创建模拟订单</button></div>`).join('')}
+async function createOrder(pid,reuse=false){if(!token)return alert('请先登录或注册演示账号');if(!reuse||!lastKey||pid!==lastProduct){lastProduct=pid;lastKey='web-'+Date.now()+'-'+Math.random().toString(36).slice(2,8)}
+ try{const d=await api('/api/pay/orders',{method:'POST',headers:{'Idempotency-Key':lastKey},body:JSON.stringify({productId:pid,idempotencyKey:lastKey})});
+  $('detail').textContent=JSON.stringify(d,null,2);$('btnReplay').disabled=false;await showOrders();return d}catch(e){alert(e.message)}}
+async function replayLast(){if(!lastKey)return;const d=await createOrder(lastProduct,true);$('idemHint').textContent='返回同一订单 '+d.orderNo+'，idempotentReplay='+d.idempotentReplay;$('idemHint').style.color='#9ef0c1'}
+async function showOrders(){if(!token)return;try{const list=await api('/api/pay/orders');$('orderRows').innerHTML=list.map(o=>`<tr><td><a href="javascript:showDetail('${o.orderNo}')">${o.orderNo.slice(-12)}</a></td><td>${o.productName}</td><td>¥${o.amountYuan}</td><td><span class="pill ${o.status}">${o.status}</span></td><td>${o.status==='PENDING'?`<button class="ok" onclick="pay('${o.orderNo}','success')">模拟成功</button><button class="warn" onclick="pay('${o.orderNo}','fail')">模拟失败</button><button class="sec" onclick="cancelOrder('${o.orderNo}')">取消</button>`:`<button class="sec" onclick="showDetail('${o.orderNo}')">回执/事件</button>`}</td></tr>`).join('')}catch(e){$('detail').textContent=e.message}}
+async function pay(no,result){try{const d=await api(`/api/pay/orders/${no}/pay`,{method:'POST',body:JSON.stringify({result})});$('detail').textContent=JSON.stringify(d,null,2);await showOrders();await loadSkins();await showDetail(no,false)}catch(e){alert(e.message)}}
+async function cancelOrder(no){try{await api(`/api/pay/orders/${no}/cancel`,{method:'POST'});await showOrders()}catch(e){alert(e.message)}}
+async function showDetail(no,clearDetail=true){try{const [ev,list]=await Promise.all([api(`/api/pay/orders/${no}/events`),api('/api/pay/orders')]);const o=list.find(x=>x.orderNo===no);$('timeline').innerHTML=ev.events.map(x=>`<div class="event"><b>${x.eventType}</b> · ${x.fromStatus} → ${x.toStatus}<br><small>${x.detail}</small></div>`).join('');if(clearDetail)$('detail').textContent=JSON.stringify(o,null,2)}catch(e){$('detail').textContent=e.message}}
+async function loadSkins(){if(!token)return;const s=await api('/api/shop');$('skins').textContent=JSON.stringify(s.skins,null,2)}
+async function refreshAll(){await Promise.all([showOrders(),loadSkins()]);$('who').textContent='已登录会话有效'}
+loadProducts();if(token){refreshAll().catch(()=>{})}
+</script></body></html>
